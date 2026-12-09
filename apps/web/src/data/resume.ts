@@ -7,6 +7,10 @@ type ResumeSelection =
   | { status: "rejected"; reason: "format" | "empty" };
 
 const resumeKey = "kiko.demo.resume";
+const resumeTypes = new Map([
+  ["pdf", ["application/pdf", "application/x-pdf"]],
+  ["docx", ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"]],
+]);
 
 export function loadResume(storage: DemoStorage = demoStorage): Resume | null {
   const name = storage.getItem(resumeKey);
@@ -14,10 +18,14 @@ export function loadResume(storage: DemoStorage = demoStorage): Resume | null {
 }
 
 export function selectResume(
-  file: Pick<File, "name" | "size">,
+  file: Pick<File, "name" | "size" | "type">,
   storage: DemoStorage = demoStorage,
 ): ResumeSelection {
-  if (!/\.(pdf|docx)$/i.test(file.name)) {
+  const extension = /\.([^.]+)$/.exec(file.name.toLowerCase())?.[1] ?? "";
+  const allowedTypes = resumeTypes.get(extension);
+  const hasSpecificType = file.type !== "" && file.type !== "application/octet-stream";
+
+  if (!allowedTypes || (hasSpecificType && !allowedTypes.includes(file.type))) {
     return { status: "rejected", reason: "format" };
   }
 
