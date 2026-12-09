@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent } from "react";
 
 import { loadResume, selectResume } from "../data/resume";
+import { SearchSettingsForm } from "./SearchSettingsForm";
 import "./profile.css";
 
 const resumeErrors = {
@@ -50,6 +51,7 @@ export function ProfilePage() {
         </label>
         {error && <p id="resume-error" className="profile-error" role="alert">{error}</p>}
       </section>
+      <SearchSettingsForm />
     </div>
   );
 }
