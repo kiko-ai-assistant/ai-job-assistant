@@ -31,10 +31,10 @@ nav {
 }
 
 .header-content {
-  max-width: 64rem;
+  max-width: 67.5rem;
   margin-inline: auto;
-  padding: 0.75rem 1rem;
-  column-gap: 1.5rem;
+  padding: 1.125rem 3.5rem;
+  column-gap: 1.75rem;
 }
 
 .brand {
@@ -45,13 +45,18 @@ nav {
 }
 
 nav a {
-  padding: 0.45rem 0.65rem;
+  padding: 0.6875rem 0.75rem;
+  border: 1px solid #e1e3e7;
   border-radius: 0.25rem;
   color: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
   text-decoration: none;
 }
 
 nav a[aria-current="page"] {
+  border-color: transparent;
   background: #eaf0ff;
   color: #254ead;
 }
@@ -90,4 +95,84 @@ h1 {
 .vacancy-list p {
   margin: 0.25rem 0 0;
   color: #575d66;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 0.25rem;
+  padding: 0.6875rem 0.75rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.button-primary {
+  background: #254ead;
+  color: #fff;
+}
+
+.button-secondary {
+  border-color: #e1e3e7;
+  background: #fff;
+  color: inherit;
+}
+
+.login-page {
+  display: grid;
+  justify-items: center;
+  max-width: none;
+  padding-top: 10.625rem;
+}
+
+.login-content {
+  display: grid;
+  width: min(100%, 26.875rem);
+  gap: 1.125rem;
+}
+
+.login-content h1,
+.login-content p {
+  margin: 0;
+}
+
+.login-content h1 {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.login-content p {
+  color: #575d66;
+  font-size: 0.875rem;
+}
+
+.login-content .login-brand {
+  color: inherit;
+  font-size: 1.5625rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+@media (max-width: 40rem) {
+  .header-content {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0.875rem 1rem 0.75rem;
+  }
+
+  .login-page {
+    padding-top: 6.875rem;
+  }
+
+  .login-content {
+    gap: 0.875rem;
+  }
+
+  .login-content h1 {
+    font-size: 1.5625rem;
+  }
 }

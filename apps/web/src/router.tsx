@@ -1,6 +1,9 @@
-import { createBrowserRouter, Link, Navigate, NavLink, Outlet, useLoaderData } from "react-router";
+import { createBrowserRouter, Link, NavLink, Outlet, replace, useLoaderData } from "react-router";
 
+import { getDemoDestination, isDemoSignedIn, signInDemoUser } from "./data/demo-session";
 import { listVacancies } from "./data/vacancies";
+import { ProfilePage } from "./profile/ProfilePage";
+import { SignInPage } from "./SignInPage";
 
 const pages = {
   profile: { path: "/profile", title: "Профиль" },
@@ -55,12 +58,37 @@ function NotFoundPage() {
   );
 }
 
+function signInDestination(request: Request) {
+  return getDemoDestination(new URL(request.url).searchParams.get("next"));
+}
+
+const cabinetLoading = <p role="status">Загрузка кабинета…</p>;
+
 export const router = createBrowserRouter([
+  {
+    index: true,
+    loader: () => replace(isDemoSignedIn() ? pages.vacancies.path : "/login"),
+    hydrateFallbackElement: cabinetLoading,
+  },
+  {
+    path: "/login",
+    loader: ({ request }) => (isDemoSignedIn() ? replace(signInDestination(request)) : null),
+    action: ({ request }) => {
+      signInDemoUser();
+      return replace(signInDestination(request));
+    },
+    element: <SignInPage />,
+    hydrateFallbackElement: cabinetLoading,
+  },
   {
     element: <AppLayout />,
     children: [
-      { index: true, element: <Navigate to={pages.vacancies.path} replace /> },
-      { path: pages.profile.path, element: <h1>{pages.profile.title}</h1> },
+      {
+        path: pages.profile.path,
+        loader: () => (isDemoSignedIn() ? null : replace("/login?next=profile")),
+        element: <ProfilePage />,
+        hydrateFallbackElement: cabinetLoading,
+      },
       {
         path: pages.vacancies.path,
         element: <VacanciesPage />,
