@@ -78,7 +78,7 @@ export function SearchSettingsForm() {
       </div>
       <div className="settings-actions">
         <button type="submit" className="button button-secondary">Сохранить настройки</button>
-        {saved && <p className="profile-note" role="status">Настройки сохранены</p>}
+        <p className="profile-note" role="status">{saved ? "Настройки сохранены" : ""}</p>
       </div>
     </form>
   );
