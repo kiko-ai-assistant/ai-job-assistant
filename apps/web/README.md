@@ -1,10 +1,10 @@
 # Kiko Web
 
-Kiko's web dashboard includes navigation and a mock vacancy catalog
+Личный кабинет Kiko с навигацией и каталогом тестовых вакансий
 
-## Development
+## Локальный запуск
 
-Use Node.js 24 and run these commands from `apps/web`
+Установите Node.js 24 и выполните команды в папке `apps/web`
 
 ```sh
 npm ci
@@ -13,14 +13,14 @@ npm test
 npm run build
 ```
 
-The Vite development server prints the local URL. The production files are written to `dist/`. Use `npm run preview` to check the build locally
+Vite выводит локальный адрес в терминале. Результат сборки сохраняется в `dist/`. Чтобы открыть собранную версию, выполните `npm run preview`
 
-## Routing and data
+## Маршруты и данные
 
-- `/login` opens the demo cabinet without contacting Telegram
-- `/vacancies` displays the mock catalog and opens after demo sign-in from the home page
-- `/profile` requires a demo session and lets users select a PDF or DOCX resume and save search settings
-- `/stats` reserves the statistics route
-- The demo stores the session, selected resume filename and search settings in the browser
-- The vacancy loader reads local fixtures with stable UUIDs
-- A static host must serve `index.html` for direct requests to client-side routes
+- На `/login` можно войти в демоверсию кабинета без подключения к Telegram
+- После входа с главной страницы открывается `/vacancies` с каталогом тестовых вакансий
+- Раздел `/profile` доступен после входа. В нём можно выбрать резюме в PDF или DOCX и сохранить настройки поиска
+- Маршрут `/stats` зарезервирован под статистику
+- Браузер хранит демосессию, имя выбранного файла резюме и настройки поиска
+- Вакансии загружаются из локального набора тестовых данных и сохраняют свои UUID при перезагрузке
+- При прямом переходе на любой маршрут приложения статический сервер должен отдавать `index.html`
