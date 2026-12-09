@@ -17,7 +17,9 @@ The Vite development server prints the local URL. The production files are writt
 
 ## Routing and data
 
-- `/vacancies` displays the mock catalog and is the default route
-- `/profile` and `/stats` reserve routes for their respective features
+- `/login` opens the demo cabinet without contacting Telegram
+- `/vacancies` displays the mock catalog and opens after demo sign-in from the home page
+- `/profile` requires a demo session, and `/stats` reserves the statistics route
+- The demo session is stored in the browser
 - The vacancy loader reads local fixtures with stable UUIDs
 - A static host must serve `index.html` for direct requests to client-side routes
