@@ -2,6 +2,7 @@ import { createBrowserRouter, Link, NavLink, Outlet, replace, useLoaderData } fr
 
 import { getDemoDestination, isDemoSignedIn, signInDemoUser } from "./data/demo-session";
 import { listVacancies } from "./data/vacancies";
+import { ProfilePage } from "./profile/ProfilePage";
 import { SignInPage } from "./SignInPage";
 
 const pages = {
@@ -85,7 +86,7 @@ export const router = createBrowserRouter([
       {
         path: pages.profile.path,
         loader: () => (isDemoSignedIn() ? null : replace("/login?next=profile")),
-        element: <h1>{pages.profile.title}</h1>,
+        element: <ProfilePage />,
         hydrateFallbackElement: cabinetLoading,
       },
       {
