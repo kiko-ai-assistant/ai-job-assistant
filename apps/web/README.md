@@ -1,10 +1,10 @@
 # Kiko Web
 
-Kiko's web dashboard includes navigation and a mock vacancy catalog
+Личный кабинет Kiko с навигацией и каталогом тестовых вакансий
 
-## Development
+## Локальный запуск
 
-Use Node.js 24 and run these commands from `apps/web`
+Установите Node.js 24 и выполните команды в папке `apps/web`
 
 ```sh
 npm ci
@@ -13,11 +13,11 @@ npm test
 npm run build
 ```
 
-The Vite development server prints the local URL. The production files are written to `dist/`. Use `npm run preview` to check the build locally
+Vite выводит локальный адрес в терминале. Результат сборки сохраняется в `dist/`. Чтобы открыть собранную версию, выполните `npm run preview`
 
-## Routing and data
+## Маршруты и данные
 
-- `/vacancies` displays the mock catalog and is the default route
-- `/profile` and `/stats` reserve routes for their respective features
-- The vacancy loader reads local fixtures with stable UUIDs
-- A static host must serve `index.html` for direct requests to client-side routes
+- По умолчанию открывается `/vacancies` с каталогом тестовых вакансий
+- Маршруты `/profile` и `/stats` зарезервированы под профиль и статистику
+- Вакансии загружаются из локального набора тестовых данных и сохраняют свои UUID при перезагрузке
+- При прямом переходе на любой маршрут приложения статический сервер должен отдавать `index.html`
