@@ -21,14 +21,11 @@ class HirifyExtractor(BaseExtractor):
         fetcher: Any = None,
         timeout: int = 30,
         request_delay: float = 1.0,
-        *,
-        fail_on_fetch_error: bool = False,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self._fetcher = fetcher or AsyncFetcher
         self.timeout = timeout
         self.request_delay = request_delay
-        self.fail_on_fetch_error = fail_on_fetch_error
 
     def extract_job_links(self, html: str) -> list[tuple[str, str]]:
         selector = Selector(html)
@@ -92,8 +89,6 @@ class HirifyExtractor(BaseExtractor):
             logger.info("Fetching Hirify listing page %d: %s", page, page_url)
             listing_html = await self._fetch_page(page_url)
             if not listing_html:
-                if self.fail_on_fetch_error:
-                    raise RuntimeError(f"Could not fetch Hirify listing page {page}")
                 break
 
             links = self.extract_job_links(listing_html)
@@ -115,7 +110,5 @@ class HirifyExtractor(BaseExtractor):
                         html=job_html,
                         fetched_at=datetime.now(UTC),
                     )
-                elif self.fail_on_fetch_error:
-                    raise RuntimeError(f"Could not fetch Hirify vacancy {jid}")
                 if self.request_delay > 0:
                     await asyncio.sleep(self.request_delay)
