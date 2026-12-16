@@ -1,9 +1,12 @@
-import { createBrowserRouter, Link, NavLink, Outlet, replace, useLoaderData } from "react-router";
+import {createBrowserRouter, Link, NavLink, Outlet, replace} from "react-router";
 
 import { getDemoDestination, isDemoSignedIn, signInDemoUser } from "./data/demo-session";
-import { listVacancies } from "./data/vacancies";
 import { ProfilePage } from "./profile/ProfilePage";
-import { SignInPage } from "./SignInPage";
+import {getSearchStatistics} from "./data/search-statistics";
+import {SignInPage} from "./SignInPage";
+import {StatisticsPage} from "./StatisticsPage";
+import {loadVacancyDetails, updateVacancyFavorite, VacancyDetailsPage} from "./vacancies/VacancyDetailsPage";
+import {loadVacanciesPage, VacanciesPage} from "./vacancies/VacanciesPage";
 
 const pages = {
   profile: { path: "/profile", title: "Профиль" },
@@ -31,24 +34,6 @@ function AppLayout() {
   );
 }
 
-function VacanciesPage() {
-  const vacancies = useLoaderData<typeof listVacancies>();
-
-  return (
-    <>
-      <h1>{pages.vacancies.title}</h1>
-      <ul className="vacancy-list">
-        {vacancies.map(({ id, title, company, location, source }) => (
-          <li key={id}>
-            <h2>{title}</h2>
-            <p>{[company, location?.text, source].filter(Boolean).join(" · ")}</p>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
 function NotFoundPage() {
   return (
     <>
@@ -63,6 +48,7 @@ function signInDestination(request: Request) {
 }
 
 const cabinetLoading = <p role="status">Загрузка кабинета…</p>;
+const vacanciesLoading = <p role="status">Загрузка вакансий…</p>;
 
 export const router = createBrowserRouter([
   {
@@ -92,10 +78,22 @@ export const router = createBrowserRouter([
       {
         path: pages.vacancies.path,
         element: <VacanciesPage />,
-        loader: listVacancies,
-        hydrateFallbackElement: <p role="status">Загрузка вакансий…</p>,
+        loader: loadVacanciesPage,
+        hydrateFallbackElement: vacanciesLoading,
       },
-      { path: pages.stats.path, element: <h1>{pages.stats.title}</h1> },
+      {
+        path: "/vacancies/:vacancyId",
+        element: <VacancyDetailsPage />,
+        loader: loadVacancyDetails,
+        action: updateVacancyFavorite,
+        hydrateFallbackElement: vacanciesLoading,
+      },
+      {
+        path: pages.stats.path,
+        element: <StatisticsPage />,
+        loader: () => getSearchStatistics(),
+        hydrateFallbackElement: cabinetLoading,
+      },
       { path: "*", element: <NotFoundPage /> },
     ],
   },
