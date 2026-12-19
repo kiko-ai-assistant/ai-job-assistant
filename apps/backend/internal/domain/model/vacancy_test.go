@@ -135,6 +135,13 @@ func TestVacancySource_New(t *testing.T) {
 			expectedErr: nil,
 		},
 		{
+			name:        "valid web3",
+			raw:         "web3",
+			wantSource:  SourceWeb3,
+			wantErr:     false,
+			expectedErr: nil,
+		},
+		{
 			name:        "empty raw",
 			raw:         "",
 			wantSource:  "",
@@ -1798,6 +1805,7 @@ func TestVacancy_FromMethods(t *testing.T) {
 		wantFromTG   bool
 		wantFromOzon bool
 		wantFromMTS  bool
+		wantFromWEB3 bool
 	}{
 		{
 			name:         "hh vacancy",
@@ -1806,6 +1814,7 @@ func TestVacancy_FromMethods(t *testing.T) {
 			wantFromTG:   false,
 			wantFromOzon: false,
 			wantFromMTS:  false,
+			wantFromWEB3: false,
 		},
 		{
 			name:         "telegram vacancy",
@@ -1822,6 +1831,7 @@ func TestVacancy_FromMethods(t *testing.T) {
 			wantFromTG:   false,
 			wantFromOzon: true,
 			wantFromMTS:  false,
+			wantFromWEB3: false,
 		},
 		{
 			name:         "mts vacancy",
@@ -1830,6 +1840,16 @@ func TestVacancy_FromMethods(t *testing.T) {
 			wantFromTG:   false,
 			wantFromOzon: false,
 			wantFromMTS:  true,
+			wantFromWEB3: false,
+		},
+		{
+			name:         "web3 vacancy",
+			source:       SourceWeb3,
+			wantFromHH:   false,
+			wantFromTG:   false,
+			wantFromOzon: false,
+			wantFromMTS:  false,
+			wantFromWEB3: true,
 		},
 	}
 
@@ -1843,6 +1863,7 @@ func TestVacancy_FromMethods(t *testing.T) {
 			assert.Equal(t, tt.wantFromTG, v.FromTelegram())
 			assert.Equal(t, tt.wantFromOzon, v.FromOzon())
 			assert.Equal(t, tt.wantFromMTS, v.FromMTS())
+			assert.Equal(t, tt.wantFromWEB3, v.FromWEB3())
 		})
 	}
 }

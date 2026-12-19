@@ -33,6 +33,7 @@ const (
 	SourceVK       VacancySource = "vk"
 	SourceYandex   VacancySource = "yandex"
 	SourceHabr     VacancySource = "habr"
+	SourceWeb3     VacancySource = "web3"
 )
 
 func NewVacancySource(raw string) (VacancySource, error) {
@@ -54,7 +55,8 @@ func (s VacancySource) String() string { return string(s) }
 func (s VacancySource) IsValid() bool {
 	return s == SourceHH || s == SourceTelegram ||
 		s == SourceOzon || s == SourceMTS || s == SourceHirify ||
-		s == SourceVK || s == SourceYandex || s == SourceHabr
+		s == SourceVK || s == SourceYandex || s == SourceHabr ||
+		s == SourceWeb3
 }
 
 // ================ Grade value object ================
@@ -529,6 +531,11 @@ func (v *Vacancy) FromHH() bool       { return v.source == SourceHH }
 func (v *Vacancy) FromTelegram() bool { return v.source == SourceTelegram }
 func (v *Vacancy) FromOzon() bool     { return v.source == SourceOzon }
 func (v *Vacancy) FromMTS() bool      { return v.source == SourceMTS }
+func (v *Vacancy) FromHirify() bool   { return v.source == SourceHirify }
+func (v *Vacancy) FromHabr() bool     { return v.source == SourceHabr }
+func (v *Vacancy) FromYandex() bool   { return v.source == SourceYandex }
+func (v *Vacancy) FromVK() bool       { return v.source == SourceVK }
+func (v *Vacancy) FromWEB3() bool     { return v.source == SourceWeb3 }
 
 func (v *Vacancy) HasCompany() bool  { return v.company != nil }
 func (v *Vacancy) HasSalary() bool   { return v.salary != nil }
