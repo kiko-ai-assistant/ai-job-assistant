@@ -1,6 +1,7 @@
 package model
 
 import (
+	"strings"
 	"testing"
 
 	pkgutils "ai-job-assistant/backend/pkg/utils"
@@ -58,15 +59,69 @@ func TestUser_New(t *testing.T) {
 			wantErr:    true,
 		},
 		{
+			name:       "username shorter than minimum",
+			telegramID: 12345,
+			username:   pkgutils.VPtr("abc"),
+			wantErr:    true,
+		},
+		{
+			name:       "username at minimum length",
+			telegramID: 12345,
+			username:   pkgutils.VPtr("abcd"),
+			wantLang:   InterfaceLang(LanguageDefault),
+		},
+		{
+			name:       "username at maximum length",
+			telegramID: 12345,
+			username:   pkgutils.VPtr(strings.Repeat("a", 32)),
+			wantLang:   InterfaceLang(LanguageDefault),
+		},
+		{
+			name:       "username longer than maximum",
+			telegramID: 12345,
+			username:   pkgutils.VPtr(strings.Repeat("a", 33)),
+			wantErr:    true,
+		},
+		{
+			name:       "whitespace-only username",
+			telegramID: 12345,
+			username:   pkgutils.VPtr("    "),
+			wantErr:    true,
+		},
+		{
 			name:       "empty first name",
 			telegramID: 12345,
 			firstName:  pkgutils.VPtr(""),
 			wantErr:    true,
 		},
 		{
+			name:       "first name at maximum length",
+			telegramID: 12345,
+			firstName:  pkgutils.VPtr(strings.Repeat("a", 64)),
+			wantLang:   InterfaceLang(LanguageDefault),
+		},
+		{
+			name:       "first name longer than maximum",
+			telegramID: 12345,
+			firstName:  pkgutils.VPtr(strings.Repeat("a", 65)),
+			wantErr:    true,
+		},
+		{
 			name:       "empty last name",
 			telegramID: 12345,
 			lastName:   pkgutils.VPtr(""),
+			wantLang:   InterfaceLang(LanguageDefault),
+		},
+		{
+			name:       "last name at maximum length",
+			telegramID: 12345,
+			lastName:   pkgutils.VPtr(strings.Repeat("a", 64)),
+			wantLang:   InterfaceLang(LanguageDefault),
+		},
+		{
+			name:       "last name longer than maximum",
+			telegramID: 12345,
+			lastName:   pkgutils.VPtr(strings.Repeat("a", 65)),
 			wantErr:    true,
 		},
 		{
@@ -119,6 +174,15 @@ func TestUser_UpdateProfile(t *testing.T) {
 	err = user.UpdateProfile(pkgutils.VPtr(""), nil, nil)
 	assert.Error(t, err)
 	assert.Equal(t, &username, user.Username())
+	assert.Equal(t, &firstName, user.FirstName())
+
+	err = user.UpdateProfile(nil, pkgutils.VPtr(strings.Repeat("a", 65)), nil)
+	assert.Error(t, err)
+	assert.Equal(t, &firstName, user.FirstName())
+
+	err = user.UpdateProfile(nil, nil, pkgutils.VPtr(""))
+	assert.NoError(t, err)
+	assert.Empty(t, *user.LastName())
 }
 
 func TestUser_SetLanguage(t *testing.T) {
@@ -168,7 +232,8 @@ func TestUser_UpdateCV(t *testing.T) {
 	assert.NoError(t, err)
 
 	err = user.UpdateCV("file_2", "/storage/cvs/2.pdf")
-	assert.Error(t, err)
+	assert.NoError(t, err)
+	assert.False(t, user.HasCV())
 
 	cv, err := NewCV(user.ID(), "file_1", "/storage/cvs/1.pdf")
 	assert.NoError(t, err)
@@ -191,17 +256,18 @@ func TestUser_RemoveCV(t *testing.T) {
 	user, err := NewUser(12345, nil, nil, nil, nil, nil)
 	assert.NoError(t, err)
 
-	err = user.RemoveCV()
-	assert.Error(t, err)
+	userBefore := user.UpdatedAt()
+	user.RemoveCV()
+	assert.False(t, user.HasCV())
+	assert.Equal(t, userBefore, user.UpdatedAt())
 
 	cv, err := NewCV(user.ID(), "file_1", "/storage/cvs/1.pdf")
 	assert.NoError(t, err)
 	assert.NoError(t, user.AttachCV(cv))
 	assert.True(t, user.HasCV())
 
-	userBefore := user.UpdatedAt()
-	err = user.RemoveCV()
-	assert.NoError(t, err)
+	userBefore = user.UpdatedAt()
+	user.RemoveCV()
 	assert.False(t, user.HasCV())
 	assert.Nil(t, user.CV())
 	assert.False(t, user.UpdatedAt().Before(userBefore))

@@ -33,12 +33,11 @@ func (uc *DeleteUserCVUC) Execute(ctx context.Context, in dto.DeleteUserCVInput)
 		return ucerrs.Wrap(ucerrs.ErrGetUserDB, err)
 	}
 
-	if err := user.RemoveCV(); err != nil {
-		if errors.Is(err, pkgerrs.ErrObjectNotFound) {
-			return ucerrs.ErrCVNotFound
-		}
-		return ucerrs.Wrap(ucerrs.ErrInvalidInput, err)
+	if !user.HasCV() {
+		return ucerrs.ErrCVNotFound
 	}
+
+	user.RemoveCV()
 
 	if err := uc.user.Save(ctx, user); err != nil {
 		return ucerrs.Wrap(ucerrs.ErrDeleteCVDB, err)

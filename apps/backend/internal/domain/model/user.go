@@ -1,6 +1,7 @@
 package model
 
 import (
+	"ai-job-assistant/backend/pkg/utils"
 	"errors"
 	"time"
 
@@ -9,9 +10,15 @@ import (
 	"github.com/google/uuid"
 )
 
-// ================ Domain Errors ================
+// ================ Domain Errors & Constraints ================
 
 var ErrCVDifferentUser = errors.New("cv belongs to another user")
+
+const (
+	minUsernameLen, maxUsernameLen   = 4, 32
+	minFirstNameLen, maxFirstNameLen = 1, 64
+	minLastNameLen, maxLastNameLen   = 0, 64
+)
 
 // ================ Interface Language value object ================
 
@@ -161,7 +168,7 @@ func (u *User) AttachCV(cv *CV) error {
 
 func (u *User) UpdateCV(fileID, path string) error {
 	if u.cv == nil {
-		return pkgerrs.NewObjectNotFoundError("cv", u.id.String())
+		return nil
 	}
 
 	if err := u.cv.Update(fileID, path); err != nil {
@@ -173,25 +180,22 @@ func (u *User) UpdateCV(fileID, path string) error {
 	return nil
 }
 
-func (u *User) RemoveCV() error {
-	if u.cv == nil {
-		return pkgerrs.NewObjectNotFoundError("cv", u.id.String())
+func (u *User) RemoveCV() {
+	if u.cv != nil {
+		u.cv = nil
+		u.updatedAt = time.Now().UTC()
 	}
-
-	u.cv = nil
-	u.updatedAt = time.Now().UTC()
-
-	return nil
+	return
 }
 
-func validateUserProfile(username, firstName, lastName *string) error {
-	if username != nil && len(*username) == 0 {
+func validateUserProfile(username, fName, lName *string) error {
+	if username != nil && !utils.StrWithinRange(*username, minUsernameLen, maxUsernameLen, false) {
 		return pkgerrs.NewValueInvalidError("username")
 	}
-	if firstName != nil && len(*firstName) == 0 {
+	if fName != nil && !utils.StrWithinRange(*fName, minFirstNameLen, maxFirstNameLen, false) {
 		return pkgerrs.NewValueInvalidError("first_name")
 	}
-	if lastName != nil && len(*lastName) == 0 {
+	if lName != nil && !utils.StrWithinRange(*lName, minLastNameLen, maxLastNameLen, false) {
 		return pkgerrs.NewValueInvalidError("last_name")
 	}
 
