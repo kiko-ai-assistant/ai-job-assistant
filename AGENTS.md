@@ -19,11 +19,14 @@ Each service has its own AGENTS.md with details; read it before working there.
 - Do not add comments in the code if user didn't request it.
 - Secrets only via env vars; never commit `.env`.
 - Ask before adding dependencies or changing contracts.
-- Commit each change you've done so far.
+- Always commit your changes before finishing a task, without waiting for the user to ask.
 - Always dispatch parallel subagents with `Workspace: "branch"` (or `"share"`) to ensure complete filesystem and git worktree isolation.
 
 ## Git Commit Standards
-You must commit all modifications using the Conventional Commits specification.
+- Always commit your own modifications before ending your response or marking a task as complete, unless the user explicitly asks you not to commit.
+- Never leave completed edits uncommitted at the end of a turn; do not wait for a separate commit request.
+- Stage and commit only the files you modified; leave pre-existing unrelated working-tree changes alone.
+- You must commit all modifications using the Conventional Commits specification.
 - Format: `<prefix>: <short imperative description in English without a trailing period>`
 - Allowed Prefixes: `feat:`, `fix:`, `refactor:`, `docs:`, `chore:`
 - Example: `feat: add llm client for engine`
