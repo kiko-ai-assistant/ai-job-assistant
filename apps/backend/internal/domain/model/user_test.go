@@ -185,6 +185,57 @@ func TestUser_UpdateProfile(t *testing.T) {
 	assert.Empty(t, *user.LastName())
 }
 
+func TestUser_PatchProfile(t *testing.T) {
+	username := "johndoe"
+	firstName := "John"
+	lastName := "Doe"
+
+	newUser := func(t *testing.T) *User {
+		user, err := NewUser(12345, &username, &firstName, &lastName, nil, nil)
+		assert.NoError(t, err)
+		return user
+	}
+
+	t.Run("no fields provided leaves profile and timestamp unchanged", func(t *testing.T) {
+		user := newUser(t)
+		before := user.UpdatedAt()
+
+		changed, err := user.PatchProfile(nil, nil, nil)
+		assert.NoError(t, err)
+		assert.False(t, changed)
+		assert.Equal(t, &username, user.Username())
+		assert.Equal(t, &firstName, user.FirstName())
+		assert.Equal(t, &lastName, user.LastName())
+		assert.Equal(t, before, user.UpdatedAt())
+	})
+
+	t.Run("partial update merges omitted fields", func(t *testing.T) {
+		user := newUser(t)
+		before := user.UpdatedAt()
+
+		changed, err := user.PatchProfile(pkgutils.VPtr("newjohn"), nil, pkgutils.VPtr(""))
+		assert.NoError(t, err)
+		assert.True(t, changed)
+		assert.Equal(t, pkgutils.VPtr("newjohn"), user.Username())
+		assert.Equal(t, &firstName, user.FirstName())
+		assert.Empty(t, *user.LastName())
+		assert.False(t, user.UpdatedAt().Before(before))
+	})
+
+	t.Run("invalid update returns error without mutating profile", func(t *testing.T) {
+		user := newUser(t)
+		before := user.UpdatedAt()
+
+		changed, err := user.PatchProfile(pkgutils.VPtr("newjohn"), pkgutils.VPtr(strings.Repeat("a", 65)), nil)
+		assert.Error(t, err)
+		assert.False(t, changed)
+		assert.Equal(t, &username, user.Username())
+		assert.Equal(t, &firstName, user.FirstName())
+		assert.Equal(t, &lastName, user.LastName())
+		assert.Equal(t, before, user.UpdatedAt())
+	})
+}
+
 func TestUser_SetLanguage(t *testing.T) {
 	user, err := NewUser(12345, nil, nil, nil, nil, nil)
 	assert.NoError(t, err)
