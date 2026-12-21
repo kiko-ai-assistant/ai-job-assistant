@@ -34,9 +34,24 @@ func (uc *PatchUserUC) Execute(ctx context.Context, in dto.PatchUserInput) (*dto
 		return nil, ucerrs.Wrap(ucerrs.ErrGetUserDB, err)
 	}
 
-	profileChanged, err := user.PatchProfile(in.Username, in.FirstName, in.LastName)
-	if err != nil {
-		return nil, ucerrs.Wrap(ucerrs.ErrInvalidInput, err)
+	profileChanged := in.Username != nil || in.FirstName != nil || in.LastName != nil
+	if profileChanged {
+		username := user.Username()
+		if in.Username != nil {
+			username = in.Username
+		}
+		firstName := user.FirstName()
+		if in.FirstName != nil {
+			firstName = in.FirstName
+		}
+		lastName := user.LastName()
+		if in.LastName != nil {
+			lastName = in.LastName
+		}
+
+		if err := user.UpdateProfile(username, firstName, lastName); err != nil {
+			return nil, ucerrs.Wrap(ucerrs.ErrInvalidInput, err)
+		}
 	}
 
 	if in.Language != nil {

@@ -140,28 +140,6 @@ func (u *User) UpdateProfile(username, firstName, lastName *string) error {
 	return nil
 }
 
-func (u *User) PatchProfile(username, firstName, lastName *string) (bool, error) {
-	if username == nil && firstName == nil && lastName == nil {
-		return false, nil
-	}
-
-	if username == nil {
-		username = u.username
-	}
-	if firstName == nil {
-		firstName = u.firstName
-	}
-	if lastName == nil {
-		lastName = u.lastName
-	}
-
-	if err := u.UpdateProfile(username, firstName, lastName); err != nil {
-		return false, err
-	}
-
-	return true, nil
-}
-
 func (u *User) SetLanguage(language *string) error {
 	lang, err := parseInterfaceLang(language)
 	if err != nil {
