@@ -1,6 +1,6 @@
 package dto
 
-type PatchUserRequest struct {
+type UpdateUserRequest struct {
 	ID        string  `param:"id"`
 	Username  *string `json:"username"`
 	FirstName *string `json:"first_name"`
@@ -8,4 +8,4 @@ type PatchUserRequest struct {
 	Language  *string `json:"language"`
 }
 
-type PatchUserResponse UserResponse
+type UpdateUserResponse UserResponse

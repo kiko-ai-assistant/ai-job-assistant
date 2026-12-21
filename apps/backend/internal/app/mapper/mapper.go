@@ -221,11 +221,11 @@ func ToLookupUserOutput(u *model.User) *dto.LookupUserOutput {
 	return &res
 }
 
-func ToPatchUserOutput(u *model.User) *dto.PatchUserOutput {
+func ToUpdateUserOutput(u *model.User) *dto.UpdateUserOutput {
 	if u == nil {
 		return nil
 	}
-	res := dto.PatchUserOutput(*ToUserDTO(u))
+	res := dto.UpdateUserOutput(*ToUserDTO(u))
 	return &res
 }
 

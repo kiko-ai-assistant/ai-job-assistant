@@ -122,22 +122,22 @@ func TestUserMappers(t *testing.T) {
 	getOut := appdto.GetUserOutput(userDTO)
 	assert.Equal(t, httpdto.GetUserResponse(expectedUserResp), MapOutputToGetUser(&getOut))
 
-	assert.Equal(t, appdto.PatchUserInput{
+	assert.Equal(t, appdto.UpdateUserInput{
 		ID:        userID,
 		Username:  pkgutils.VPtr("newname"),
 		FirstName: pkgutils.VPtr("Jane"),
 		LastName:  pkgutils.VPtr("Smith"),
 		Language:  pkgutils.VPtr("ru"),
-	}, MapRequestToPatchUser(httpdto.PatchUserRequest{
+	}, MapRequestToUpdateUser(httpdto.UpdateUserRequest{
 		ID:        userID.String(),
 		Username:  pkgutils.VPtr("newname"),
 		FirstName: pkgutils.VPtr("Jane"),
 		LastName:  pkgutils.VPtr("Smith"),
 		Language:  pkgutils.VPtr("ru"),
 	}))
-	assert.Equal(t, httpdto.PatchUserResponse{}, MapOutputToPatchUser(nil))
-	patchOut := appdto.PatchUserOutput(userDTO)
-	assert.Equal(t, httpdto.PatchUserResponse(expectedUserResp), MapOutputToPatchUser(&patchOut))
+	assert.Equal(t, httpdto.UpdateUserResponse{}, MapOutputToUpdateUser(nil))
+	updateOut := appdto.UpdateUserOutput(userDTO)
+	assert.Equal(t, httpdto.UpdateUserResponse(expectedUserResp), MapOutputToUpdateUser(&updateOut))
 }
 
 func TestUserCVAndSettingsMappers(t *testing.T) {

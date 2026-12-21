@@ -247,11 +247,11 @@ paths:
         '500':
           $ref: './errors.yaml#/components/responses/InternalServerError'
 
-    patch:
+    put:
       tags: [Users]
-      operationId: patchUser
-      summary: Update user profile
-      description: Owner-only. Changing `username` to one already in use returns 409.
+      operationId: updateUser
+      summary: Replace user profile
+      description: Owner-only. Replaces the full profile; omitted nullable fields are cleared and omitted language resets to EN. Changing `username` to one already in use returns 409.
       parameters:
         - $ref: './parameters.yaml#/components/parameters/UserId'
       requestBody:
@@ -259,7 +259,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: './models.yaml#/components/schemas/PatchUserRequest'
+              $ref: './models.yaml#/components/schemas/UpdateUserRequest'
       responses:
         '200':
           description: User updated

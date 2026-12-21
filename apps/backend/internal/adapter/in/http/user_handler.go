@@ -18,7 +18,7 @@ type UserHandler struct {
 	upsertUserUC         *useruc.UpsertUserUC
 	lookupUserUC         *useruc.LookupUserUC
 	getUserUC            *useruc.GetUserUC
-	patchUserUC          *useruc.PatchUserUC
+	updateUserUC         *useruc.UpdateUserUC
 	getUserCVUC          *useruc.GetUserCVUC
 	upsertUserCVUC       *useruc.UpsertUserCVUC
 	deleteUserCVUC       *useruc.DeleteUserCVUC
@@ -31,7 +31,7 @@ func NewUserHandler(
 	upsertUserUC *useruc.UpsertUserUC,
 	lookupUserUC *useruc.LookupUserUC,
 	getUserUC *useruc.GetUserUC,
-	patchUserUC *useruc.PatchUserUC,
+	updateUserUC *useruc.UpdateUserUC,
 	getUserCVUC *useruc.GetUserCVUC,
 	upsertUserCVUC *useruc.UpsertUserCVUC,
 	deleteUserCVUC *useruc.DeleteUserCVUC,
@@ -43,7 +43,7 @@ func NewUserHandler(
 		upsertUserUC:         upsertUserUC,
 		lookupUserUC:         lookupUserUC,
 		getUserUC:            getUserUC,
-		patchUserUC:          patchUserUC,
+		updateUserUC:         updateUserUC,
 		getUserCVUC:          getUserCVUC,
 		upsertUserCVUC:       upsertUserCVUC,
 		deleteUserCVUC:       deleteUserCVUC,
@@ -122,8 +122,8 @@ func (h *UserHandler) Get(c echo.Context) error {
 	return c.JSON(http.StatusOK, mapper.MapOutputToGetUser(out))
 }
 
-func (h *UserHandler) Patch(c echo.Context) error {
-	var req httpdto.PatchUserRequest
+func (h *UserHandler) Update(c echo.Context) error {
+	var req httpdto.UpdateUserRequest
 
 	if err := c.Bind(&req); err != nil {
 		return returnErr(c, h.log, "binding failed", err)
@@ -133,15 +133,15 @@ func (h *UserHandler) Patch(c echo.Context) error {
 		return returnErr(c, h.log, "failed to parse uuid", pkgerrs.ErrInvalidIdentifier)
 	}
 
-	out, err := h.patchUserUC.Execute(
+	out, err := h.updateUserUC.Execute(
 		c.Request().Context(),
-		mapper.MapRequestToPatchUser(req),
+		mapper.MapRequestToUpdateUser(req),
 	)
 	if err != nil {
-		return returnErr(c, h.log, "failed to patch user", err)
+		return returnErr(c, h.log, "failed to update user", err)
 	}
 
-	return c.JSON(http.StatusOK, mapper.MapOutputToPatchUser(out))
+	return c.JSON(http.StatusOK, mapper.MapOutputToUpdateUser(out))
 }
 
 func (h *UserHandler) GetCV(c echo.Context) error {

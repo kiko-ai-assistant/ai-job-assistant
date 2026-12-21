@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/mock"
 )
 
-func TestPatchUserUC_Execute(t *testing.T) {
+func TestUpdateUserUC_Execute(t *testing.T) {
 	now := time.Now().UTC()
 	createdAt := now.Add(-2 * time.Hour)
 	updatedAt := now.Add(-1 * time.Hour)
@@ -41,76 +41,71 @@ func TestPatchUserUC_Execute(t *testing.T) {
 
 	tests := []struct {
 		name        string
-		input       dto.PatchUserInput
+		input       dto.UpdateUserInput
 		mockSetup   func(m *mocks.MockUserRepository)
-		checkOutput func(t *testing.T, out *dto.PatchUserOutput)
+		checkOutput func(t *testing.T, out *dto.UpdateUserOutput)
 		wantErr     bool
 		expectedErr error
 	}{
 		{
-			name: "patch only username preserves other fields",
-			input: dto.PatchUserInput{
-				ID:       userID,
-				Username: pkgutils.VPtr("newjohn"),
+			name: "full update replaces all fields",
+			input: dto.UpdateUserInput{
+				ID:        userID,
+				Username:  pkgutils.VPtr("newjohn"),
+				FirstName: pkgutils.VPtr("Johnny"),
+				LastName:  pkgutils.VPtr("Smith"),
+				Language:  pkgutils.VPtr("RU"),
 			},
 			mockSetup: func(m *mocks.MockUserRepository) {
 				m.EXPECT().GetByID(mock.Anything, userID).Return(makeExisting(), nil).Once()
 				m.EXPECT().Update(mock.Anything, mock.MatchedBy(func(u *model.User) bool {
 					return u.Username() != nil && *u.Username() == "newjohn" &&
-						u.FirstName() != nil && *u.FirstName() == "John" &&
-						u.LastName() != nil && *u.LastName() == "Doe" &&
-						u.Language() == model.LanguageEnglish
+						u.FirstName() != nil && *u.FirstName() == "Johnny" &&
+						u.LastName() != nil && *u.LastName() == "Smith" &&
+						u.Language() == model.LanguageRussian
 				})).Return(nil).Once()
 			},
-			checkOutput: func(t *testing.T, out *dto.PatchUserOutput) {
+			checkOutput: func(t *testing.T, out *dto.UpdateUserOutput) {
 				assert.Equal(t, userID, out.ID)
 				assert.Equal(t, pkgutils.VPtr("newjohn"), out.Username)
-				assert.Equal(t, pkgutils.VPtr("John"), out.FirstName)
-				assert.Equal(t, pkgutils.VPtr("Doe"), out.LastName)
-				assert.Equal(t, model.LanguageEnglish, out.Language)
+				assert.Equal(t, pkgutils.VPtr("Johnny"), out.FirstName)
+				assert.Equal(t, pkgutils.VPtr("Smith"), out.LastName)
+				assert.Equal(t, model.LanguageRussian, out.Language)
 			},
 		},
 		{
-			name: "patch only language preserves profile",
-			input: dto.PatchUserInput{
-				ID:       userID,
-				Language: pkgutils.VPtr("RU"),
+			name: "omitted optional fields are cleared and language resets to default",
+			input: dto.UpdateUserInput{
+				ID:        userID,
+				FirstName: pkgutils.VPtr("John"),
 			},
 			mockSetup: func(m *mocks.MockUserRepository) {
 				m.EXPECT().GetByID(mock.Anything, userID).Return(makeExisting(), nil).Once()
 				m.EXPECT().Update(mock.Anything, mock.MatchedBy(func(u *model.User) bool {
-					return u.Username() != nil && *u.Username() == "johndoe" &&
-						u.Language() == model.LanguageRussian
+					return u.Username() == nil &&
+						u.FirstName() != nil && *u.FirstName() == "John" &&
+						u.LastName() == nil &&
+						u.Language() == model.LanguageDefault
 				})).Return(nil).Once()
 			},
-			checkOutput: func(t *testing.T, out *dto.PatchUserOutput) {
-				assert.Equal(t, model.LanguageRussian, out.Language)
-				assert.Equal(t, pkgutils.VPtr("johndoe"), out.Username)
-			},
-		},
-		{
-			name: "patch with no fields does not call Update",
-			input: dto.PatchUserInput{
-				ID: userID,
-			},
-			mockSetup: func(m *mocks.MockUserRepository) {
-				m.EXPECT().GetByID(mock.Anything, userID).Return(makeExisting(), nil).Once()
-			},
-			checkOutput: func(t *testing.T, out *dto.PatchUserOutput) {
+			checkOutput: func(t *testing.T, out *dto.UpdateUserOutput) {
 				assert.Equal(t, userID, out.ID)
-				assert.Equal(t, pkgutils.VPtr("johndoe"), out.Username)
+				assert.Nil(t, out.Username)
+				assert.Equal(t, pkgutils.VPtr("John"), out.FirstName)
+				assert.Nil(t, out.LastName)
+				assert.Equal(t, model.LanguageDefault, out.Language)
 			},
 		},
 		{
 			name:        "empty id returns ErrInvalidInput without calling repo",
-			input:       dto.PatchUserInput{ID: uuid.Nil},
+			input:       dto.UpdateUserInput{ID: uuid.Nil},
 			mockSetup:   func(m *mocks.MockUserRepository) {},
 			wantErr:     true,
 			expectedErr: ucerrs.ErrInvalidInput,
 		},
 		{
 			name:  "user not found returns ErrUserNotFound",
-			input: dto.PatchUserInput{ID: userID, Username: pkgutils.VPtr("newjohn")},
+			input: dto.UpdateUserInput{ID: userID, FirstName: pkgutils.VPtr("John")},
 			mockSetup: func(m *mocks.MockUserRepository) {
 				m.EXPECT().GetByID(mock.Anything, userID).Return(nil, pkgerrs.ErrObjectNotFound).Once()
 			},
@@ -119,7 +114,7 @@ func TestPatchUserUC_Execute(t *testing.T) {
 		},
 		{
 			name:  "get by id db error returns ErrGetUserDB",
-			input: dto.PatchUserInput{ID: userID, Username: pkgutils.VPtr("newjohn")},
+			input: dto.UpdateUserInput{ID: userID, FirstName: pkgutils.VPtr("John")},
 			mockSetup: func(m *mocks.MockUserRepository) {
 				m.EXPECT().GetByID(mock.Anything, userID).Return(nil, dbErr).Once()
 			},
@@ -127,8 +122,8 @@ func TestPatchUserUC_Execute(t *testing.T) {
 			expectedErr: ucerrs.ErrGetUserDB,
 		},
 		{
-			name:  "empty username returns ErrInvalidInput",
-			input: dto.PatchUserInput{ID: userID, Username: pkgutils.VPtr("")},
+			name:  "invalid username returns ErrInvalidInput without calling Update",
+			input: dto.UpdateUserInput{ID: userID, Username: pkgutils.VPtr(""), FirstName: pkgutils.VPtr("John")},
 			mockSetup: func(m *mocks.MockUserRepository) {
 				m.EXPECT().GetByID(mock.Anything, userID).Return(makeExisting(), nil).Once()
 			},
@@ -136,8 +131,8 @@ func TestPatchUserUC_Execute(t *testing.T) {
 			expectedErr: ucerrs.ErrInvalidInput,
 		},
 		{
-			name:  "invalid language returns ErrInvalidInput",
-			input: dto.PatchUserInput{ID: userID, Language: pkgutils.VPtr("DE")},
+			name:  "invalid language returns ErrInvalidInput without calling Update",
+			input: dto.UpdateUserInput{ID: userID, FirstName: pkgutils.VPtr("John"), Language: pkgutils.VPtr("DE")},
 			mockSetup: func(m *mocks.MockUserRepository) {
 				m.EXPECT().GetByID(mock.Anything, userID).Return(makeExisting(), nil).Once()
 			},
@@ -146,7 +141,7 @@ func TestPatchUserUC_Execute(t *testing.T) {
 		},
 		{
 			name:  "username conflict returns ErrUsernameAlreadyExists",
-			input: dto.PatchUserInput{ID: userID, Username: pkgutils.VPtr("taken")},
+			input: dto.UpdateUserInput{ID: userID, Username: pkgutils.VPtr("taken"), FirstName: pkgutils.VPtr("John")},
 			mockSetup: func(m *mocks.MockUserRepository) {
 				m.EXPECT().GetByID(mock.Anything, userID).Return(makeExisting(), nil).Once()
 				m.EXPECT().Update(mock.Anything, mock.Anything).Return(pkgerrs.ErrObjectAlreadyExists).Once()
@@ -156,7 +151,7 @@ func TestPatchUserUC_Execute(t *testing.T) {
 		},
 		{
 			name:  "update db error returns ErrUpdateUserDB",
-			input: dto.PatchUserInput{ID: userID, FirstName: pkgutils.VPtr("Jane")},
+			input: dto.UpdateUserInput{ID: userID, FirstName: pkgutils.VPtr("Jane")},
 			mockSetup: func(m *mocks.MockUserRepository) {
 				m.EXPECT().GetByID(mock.Anything, userID).Return(makeExisting(), nil).Once()
 				m.EXPECT().Update(mock.Anything, mock.Anything).Return(dbErr).Once()
@@ -171,7 +166,7 @@ func TestPatchUserUC_Execute(t *testing.T) {
 			repo := mocks.NewMockUserRepository(t)
 			tt.mockSetup(repo)
 
-			uc := NewPatchUserUC(repo)
+			uc := NewUpdateUserUC(repo)
 			out, err := uc.Execute(context.Background(), tt.input)
 
 			if tt.wantErr {

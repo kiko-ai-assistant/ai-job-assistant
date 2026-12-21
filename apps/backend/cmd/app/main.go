@@ -104,7 +104,7 @@ func runServer(ctx context.Context, cfg *config.Config, logger *slog.Logger) err
 	upsertUserUC := useruc.NewUpsertUserUC(userRepo)
 	lookupUserUC := useruc.NewLookupUserUC(userRepo)
 	getUserUC := useruc.NewGetUserUC(userRepo)
-	patchUserUC := useruc.NewPatchUserUC(userRepo)
+	updateUserUC := useruc.NewUpdateUserUC(userRepo)
 	getUserCVUC := useruc.NewGetUserCVUC(userRepo)
 	upsertUserCVUC := useruc.NewUpsertUserCVUC(userRepo)
 	deleteUserCVUC := useruc.NewDeleteUserCVUC(userRepo)
@@ -119,7 +119,7 @@ func runServer(ctx context.Context, cfg *config.Config, logger *slog.Logger) err
 	)
 	userHandler := adapterhttp.NewUserHandler(
 		logger, upsertUserUC, lookupUserUC,
-		getUserUC, patchUserUC,
+		getUserUC, updateUserUC,
 		getUserCVUC, upsertUserCVUC, deleteUserCVUC,
 		getUserSettingsUC, upsertUserSettingsUC,
 	)

@@ -2,7 +2,7 @@ package dto
 
 import "github.com/google/uuid"
 
-type PatchUserInput struct {
+type UpdateUserInput struct {
 	ID        uuid.UUID
 	Username  *string
 	FirstName *string
@@ -10,4 +10,4 @@ type PatchUserInput struct {
 	Language  *string
 }
 
-type PatchUserOutput UserDTO
+type UpdateUserOutput UserDTO

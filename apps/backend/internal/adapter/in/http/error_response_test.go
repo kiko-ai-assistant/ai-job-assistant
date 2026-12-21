@@ -43,7 +43,7 @@ func setupErrorTestRouter() (*echo.Echo, *mocks.MockVacancyRepository, *mocks.Mo
 		useruc.NewUpsertUserUC(userRepo),
 		useruc.NewLookupUserUC(userRepo),
 		useruc.NewGetUserUC(userRepo),
-		useruc.NewPatchUserUC(userRepo),
+		useruc.NewUpdateUserUC(userRepo),
 		useruc.NewGetUserCVUC(userRepo),
 		useruc.NewUpsertUserCVUC(userRepo),
 		useruc.NewDeleteUserCVUC(userRepo),

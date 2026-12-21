@@ -97,9 +97,9 @@ func MapOutputToGetUser(out *appdto.GetUserOutput) httpdto.GetUserResponse {
 	return httpdto.GetUserResponse(toUserResponse(&u))
 }
 
-func MapRequestToPatchUser(req httpdto.PatchUserRequest) appdto.PatchUserInput {
+func MapRequestToUpdateUser(req httpdto.UpdateUserRequest) appdto.UpdateUserInput {
 	id, _ := uuid.Parse(req.ID)
-	return appdto.PatchUserInput{
+	return appdto.UpdateUserInput{
 		ID:        id,
 		Username:  req.Username,
 		FirstName: req.FirstName,
@@ -108,12 +108,12 @@ func MapRequestToPatchUser(req httpdto.PatchUserRequest) appdto.PatchUserInput {
 	}
 }
 
-func MapOutputToPatchUser(out *appdto.PatchUserOutput) httpdto.PatchUserResponse {
+func MapOutputToUpdateUser(out *appdto.UpdateUserOutput) httpdto.UpdateUserResponse {
 	if out == nil {
-		return httpdto.PatchUserResponse{}
+		return httpdto.UpdateUserResponse{}
 	}
 	u := appdto.UserDTO(*out)
-	return httpdto.PatchUserResponse(toUserResponse(&u))
+	return httpdto.UpdateUserResponse(toUserResponse(&u))
 }
 
 func MapRequestToGetUserCV(req httpdto.GetUserCVRequest) appdto.GetUserCVInput {

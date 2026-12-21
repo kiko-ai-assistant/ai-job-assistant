@@ -181,12 +181,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
-    patch:
+    put:
       tags:
         - Users
-      operationId: patchUser
-      summary: Update user profile
-      description: Owner-only. Changing `username` to one already in use returns 409.
+      operationId: updateUser
+      summary: Replace user profile
+      description: Owner-only. Replaces the full profile; omitted nullable fields are cleared and omitted language resets to EN. Changing `username` to one already in use returns 409.
       parameters:
         - $ref: '#/components/parameters/UserId'
       requestBody:
@@ -194,7 +194,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchUserRequest'
+              $ref: '#/components/schemas/UpdateUserRequest'
       responses:
         '200':
           description: User updated
@@ -931,9 +931,11 @@ components:
           example: Doe
         language:
           $ref: '#/components/schemas/InterfaceLang'
-    PatchUserRequest:
+    UpdateUserRequest:
       type: object
-      description: All fields optional; only provided fields are updated.
+      description: Full profile replacement; omitted nullable fields are cleared.
+      required:
+        - first_name
       properties:
         username:
           type: string

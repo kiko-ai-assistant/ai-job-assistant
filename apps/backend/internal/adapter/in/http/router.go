@@ -61,7 +61,7 @@ func (r *Router) InitRoutes() *echo.Echo {
 			users.POST("", r.User.Upsert)
 			users.GET("/lookup", r.User.Lookup)
 			users.GET("/:id", r.User.Get)
-			users.PATCH("/:id", r.User.Patch)
+			users.PUT("/:id", r.User.Update)
 			users.GET("/:id/cv", r.User.GetCV)
 			users.POST("/:id/cv", r.User.UpsertCV)
 			users.DELETE("/:id/cv", r.User.DeleteCV)
