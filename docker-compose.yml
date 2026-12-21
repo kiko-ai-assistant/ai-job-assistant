@@ -1,5 +1,3 @@
-version: '3.9'
-
 services:
   db:
     image: postgres:15-alpine
@@ -20,22 +18,45 @@ services:
       retries: 5
 
   migrations:
-    build:
-      context: .
-      dockerfile: src/bot/Dockerfile
+    image: migrate/migrate:v4.20.1
     container_name: job_bot_migrations
-    env_file: .env
-    environment:
-      DB_HOST: db
+    volumes:
+      - ./database/migrations:/migrations:ro
     depends_on:
       db:
         condition: service_healthy
-    command: python migrate.py
+    command:
+      - "-path=/migrations"
+      - "-database=postgres://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}?sslmode=disable"
+      - "up"
+
+  backend:
+    build:
+      context: ./apps/backend
+      dockerfile: Dockerfile
+    container_name: job_bot_backend
+    restart: always
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_SSL_MODE: ${DB_SSL_MODE:-disable}
+      HTTP_PORT: 8080
+    ports:
+      - "${HTTP_PORT:-8080}:8080"
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
 
   bot:
     build:
-      context: .
-      dockerfile: src/bot/Dockerfile
+      context: ./apps/bot
+      dockerfile: Dockerfile
     container_name: job_bot_app
     restart: always
     env_file: .env
@@ -44,7 +65,7 @@ services:
     depends_on:
       migrations:
         condition: service_completed_successfully
-    command: python src/bot/run.py
+    command: python run.py
 
 volumes:
   postgres_data:
