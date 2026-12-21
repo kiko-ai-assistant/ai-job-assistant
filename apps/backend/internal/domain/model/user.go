@@ -127,25 +127,19 @@ func (u *User) HasCV() bool { return u.cv != nil }
 
 // ================ Mutation ================
 
-func (u *User) UpdateProfile(username, firstName, lastName *string) error {
+func (u *User) UpdateProfile(username, firstName, lastName, language *string) error {
 	if err := validateUserProfile(username, firstName, lastName); err != nil {
+		return err
+	}
+
+	lang, err := parseInterfaceLang(language)
+	if err != nil {
 		return err
 	}
 
 	u.username = username
 	u.firstName = firstName
 	u.lastName = lastName
-	u.updatedAt = time.Now().UTC()
-
-	return nil
-}
-
-func (u *User) SetLanguage(language *string) error {
-	lang, err := parseInterfaceLang(language)
-	if err != nil {
-		return err
-	}
-
 	u.language = lang
 	u.updatedAt = time.Now().UTC()
 

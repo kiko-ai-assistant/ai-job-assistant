@@ -158,48 +158,39 @@ func TestUser_New(t *testing.T) {
 func TestUser_UpdateProfile(t *testing.T) {
 	user, err := NewUser(12345, nil, nil, nil, nil, nil)
 	assert.NoError(t, err)
+	assert.Equal(t, InterfaceLang(LanguageDefault), user.Language())
 
 	username := "johndoe"
 	firstName := "John"
 
 	before := user.UpdatedAt()
 
-	err = user.UpdateProfile(&username, &firstName, nil)
+	err = user.UpdateProfile(&username, &firstName, nil, pkgutils.VPtr("CN"))
 	assert.NoError(t, err)
 	assert.Equal(t, &username, user.Username())
 	assert.Equal(t, &firstName, user.FirstName())
 	assert.Nil(t, user.LastName())
+	assert.Equal(t, InterfaceLang(LanguageChinese), user.Language())
 	assert.False(t, user.UpdatedAt().Before(before))
 
-	err = user.UpdateProfile(pkgutils.VPtr(""), nil, nil)
+	err = user.UpdateProfile(pkgutils.VPtr(""), nil, nil, pkgutils.VPtr("RU"))
 	assert.Error(t, err)
 	assert.Equal(t, &username, user.Username())
 	assert.Equal(t, &firstName, user.FirstName())
+	assert.Equal(t, InterfaceLang(LanguageChinese), user.Language())
 
-	err = user.UpdateProfile(nil, pkgutils.VPtr(strings.Repeat("a", 65)), nil)
+	err = user.UpdateProfile(nil, pkgutils.VPtr(strings.Repeat("a", 65)), nil, nil)
 	assert.Error(t, err)
 	assert.Equal(t, &firstName, user.FirstName())
 
-	err = user.UpdateProfile(nil, nil, pkgutils.VPtr(""))
-	assert.NoError(t, err)
-	assert.Empty(t, *user.LastName())
-}
-
-func TestUser_SetLanguage(t *testing.T) {
-	user, err := NewUser(12345, nil, nil, nil, nil, nil)
-	assert.NoError(t, err)
-	assert.Equal(t, InterfaceLang(LanguageDefault), user.Language())
-
-	err = user.SetLanguage(pkgutils.VPtr("CN"))
-	assert.NoError(t, err)
+	err = user.UpdateProfile(nil, nil, pkgutils.VPtr(""), pkgutils.VPtr("DE"))
+	assert.Error(t, err)
+	assert.Nil(t, user.LastName())
 	assert.Equal(t, InterfaceLang(LanguageChinese), user.Language())
 
-	err = user.SetLanguage(nil)
+	err = user.UpdateProfile(nil, nil, pkgutils.VPtr(""), nil)
 	assert.NoError(t, err)
-	assert.Equal(t, InterfaceLang(LanguageDefault), user.Language())
-
-	err = user.SetLanguage(pkgutils.VPtr("DE"))
-	assert.Error(t, err)
+	assert.Empty(t, *user.LastName())
 	assert.Equal(t, InterfaceLang(LanguageDefault), user.Language())
 }
 

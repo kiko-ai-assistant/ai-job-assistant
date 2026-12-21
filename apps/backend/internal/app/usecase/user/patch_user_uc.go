@@ -34,8 +34,7 @@ func (uc *PatchUserUC) Execute(ctx context.Context, in dto.PatchUserInput) (*dto
 		return nil, ucerrs.Wrap(ucerrs.ErrGetUserDB, err)
 	}
 
-	profileChanged := in.Username != nil || in.FirstName != nil || in.LastName != nil
-	if profileChanged {
+	if in.Username != nil || in.FirstName != nil || in.LastName != nil || in.Language != nil {
 		username := user.Username()
 		if in.Username != nil {
 			username = in.Username
@@ -48,19 +47,16 @@ func (uc *PatchUserUC) Execute(ctx context.Context, in dto.PatchUserInput) (*dto
 		if in.LastName != nil {
 			lastName = in.LastName
 		}
+		language := in.Language
+		if language == nil {
+			current := user.Language().String()
+			language = &current
+		}
 
-		if err := user.UpdateProfile(username, firstName, lastName); err != nil {
+		if err := user.UpdateProfile(username, firstName, lastName, language); err != nil {
 			return nil, ucerrs.Wrap(ucerrs.ErrInvalidInput, err)
 		}
-	}
 
-	if in.Language != nil {
-		if err := user.SetLanguage(in.Language); err != nil {
-			return nil, ucerrs.Wrap(ucerrs.ErrInvalidInput, err)
-		}
-	}
-
-	if profileChanged || in.Language != nil {
 		if err := uc.user.Update(ctx, user); err != nil {
 			if errors.Is(err, pkgerrs.ErrObjectAlreadyExists) {
 				return nil, ucerrs.ErrUsernameAlreadyExists

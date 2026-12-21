@@ -64,13 +64,14 @@ func (uc *UpsertUserUC) create(ctx context.Context, in dto.UpsertUserInput) (*dt
 }
 
 func (uc *UpsertUserUC) update(ctx context.Context, user *model.User, in dto.UpsertUserInput) (*dto.UpsertUserOutput, error) {
-	if err := user.UpdateProfile(in.Username, in.FirstName, in.LastName); err != nil {
-		return nil, ucerrs.Wrap(ucerrs.ErrInvalidInput, err)
+	language := in.Language
+	if language == nil {
+		current := user.Language().String()
+		language = &current
 	}
-	if in.Language != nil {
-		if err := user.SetLanguage(in.Language); err != nil {
-			return nil, ucerrs.Wrap(ucerrs.ErrInvalidInput, err)
-		}
+
+	if err := user.UpdateProfile(in.Username, in.FirstName, in.LastName, language); err != nil {
+		return nil, ucerrs.Wrap(ucerrs.ErrInvalidInput, err)
 	}
 
 	if err := uc.user.Update(ctx, user); err != nil {
