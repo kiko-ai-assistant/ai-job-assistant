@@ -1,0 +1,9 @@
+.git
+.github
+.idea
+.venv
+.venv*
+**/__pycache__
+**/node_modules
+apps/backend/bin
+data/logs

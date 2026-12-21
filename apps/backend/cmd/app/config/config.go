@@ -22,9 +22,10 @@ type Config struct {
 	DbMaxConnIdleTime time.Duration `env:"DB_MAX_CONNECTION_IDLETIME" envDefault:"5m"`
 
 	// Service
-	HttpPort    int    `env:"HTTP_PORT" envDefault:"8080"`
-	LogLevel    string `env:"LOG_LEVEL" envDefault:"INFO"`
-	Environment string `env:"ENVIRONMENT" envDefault:"development"`
+	HttpPort        int    `env:"HTTP_PORT" envDefault:"8080"`
+	LogLevel        string `env:"LOG_LEVEL" envDefault:"INFO"`
+	Environment     string `env:"ENVIRONMENT" envDefault:"development"`
+	OpenAPISpecPath string `env:"OPENAPI_SPEC_PATH" envDefault:"contracts/openapi/bundled/openapi.yaml"`
 }
 
 func Load() (*Config, error) {

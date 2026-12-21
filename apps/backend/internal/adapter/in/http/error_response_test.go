@@ -51,7 +51,7 @@ func setupErrorTestRouter() (*echo.Echo, *mocks.MockVacancyRepository, *mocks.Mo
 		useruc.NewUpsertUserSettingsUC(userRepo, settingsRepo),
 	)
 
-	return NewRouter(vacancyHandler, userHandler, logger).InitRoutes(), vacancyRepo, userRepo
+	return NewRouter(vacancyHandler, userHandler, logger, "../../../../../../contracts/openapi/bundled/openapi.yaml").InitRoutes(), vacancyRepo, userRepo
 }
 
 func TestErrorResponsesFollowOpenAPIEnvelope(t *testing.T) {

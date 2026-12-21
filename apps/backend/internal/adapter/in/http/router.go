@@ -9,16 +9,18 @@ import (
 )
 
 type Router struct {
-	Vacancy *VacancyHandler
-	User    *UserHandler
-	log     *slog.Logger
+	Vacancy     *VacancyHandler
+	User        *UserHandler
+	log         *slog.Logger
+	openAPISpec string
 }
 
-func NewRouter(vacancy *VacancyHandler, user *UserHandler, log *slog.Logger) *Router {
+func NewRouter(vacancy *VacancyHandler, user *UserHandler, log *slog.Logger, openAPISpec string) *Router {
 	return &Router{
-		Vacancy: vacancy,
-		User:    user,
-		log:     log,
+		Vacancy:     vacancy,
+		User:        user,
+		log:         log,
+		openAPISpec: openAPISpec,
 	}
 }
 
@@ -43,14 +45,7 @@ func (r *Router) InitRoutes() *echo.Echo {
 	})
 
 	// --- SWAGGER ---
-	// TODO: Add swagger
-	//router.File("/swagger/doc.json", "api/openapi.yaml")
-
-	//router.GET("/swagger", func(c echo.Context) error {
-	//	return c.Redirect(http.StatusMovedPermanently, "/swagger/index.html")
-	//})
-	//
-	//router.GET("/swagger/*", echoSwagger.WrapHandler)
+	registerSwaggerRoutes(router, r.openAPISpec)
 
 	// --- API V1 ---
 	v1 := router.Group("/api/v1")
