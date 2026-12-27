@@ -22,6 +22,21 @@ class RequestManager:
         self.stats = HttpStats()
         self._last_request_at: float | None = None
 
+        self.deadline: float | None = None
+
+    def _remaining(self) -> float:
+        if self.deadline is None:
+            return float("inf")
+        remaining = self.deadline - time.perf_counter()
+        if remaining <= 0:
+            raise TimeoutError("HH collection budget exhausted")
+        return remaining
+
+    def _wait(self, delay: float) -> None:
+        if delay >= self._remaining():
+            raise TimeoutError("Not enough time for the next HH request")
+        time.sleep(delay)
+
     def _throttle(self) -> None:
         if self._last_request_at is None:
             return
@@ -34,7 +49,7 @@ class RequestManager:
         sleep_for = max(0.0, target_delay - elapsed)
 
         if sleep_for > 0:
-            time.sleep(sleep_for)
+            self._wait(sleep_for)
 
     @staticmethod
     def _looks_like_captcha(page) -> bool:
@@ -119,11 +134,12 @@ class RequestManager:
     def get(self, url: str):
         for attempt in range(self.config.max_retries + 1):
             self._throttle()
+            timeout = min(self.config.timeout_seconds, self._remaining())
 
             try:
                 page = _fetch(
                     url,
-                    timeout=self.config.timeout_seconds,
+                    timeout=timeout,
                     retries=0,
                     headers=self._headers(),
                 )
@@ -145,7 +161,7 @@ class RequestManager:
                     exc,
                     delay,
                 )
-                time.sleep(delay)
+                self._wait(delay)
                 continue
 
             self._last_request_at = time.monotonic()
@@ -167,7 +183,7 @@ class RequestManager:
                     page.url,
                     delay,
                 )
-                time.sleep(delay)
+                self._wait(delay)
                 continue
 
             if page.status == 429:
@@ -186,7 +202,7 @@ class RequestManager:
                     page.url,
                     delay,
                 )
-                time.sleep(delay)
+                self._wait(delay)
                 continue
 
             if page.status in {500, 502, 503, 504}:
@@ -201,7 +217,7 @@ class RequestManager:
                     page.url,
                     delay,
                 )
-                time.sleep(delay)
+                self._wait(delay)
                 continue
 
             return page

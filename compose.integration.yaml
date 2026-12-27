@@ -103,6 +103,23 @@ services:
       backend:
         condition: service_healthy
 
+  runner-hh:
+    <<: *runner-defaults
+    build:
+      <<: *runner-build
+      args:
+        PARSER: hh
+    environment:
+      <<: *parser-env
+      SQLITE_DB_PATH: /var/lib/kiko/state.sqlite
+      HH_UNAVAILABLE_PATH: /var/lib/kiko/unavailable.json
+      LLM_API_KEY: ${HH_LLM_API_KEY:-}
+      LLM_BASE_URL: ${HH_LLM_BASE_URL:-https://openrouter.ai/api/v1}
+      LLM_MODEL: ${HH_LLM_MODEL:-}
+      LLM_TIMEOUT: ${HH_LLM_TIMEOUT:-8}
+    volumes:
+      - hh_state:/var/lib/kiko
+
   runner-telegram:
     <<: *runner-defaults
     build:
@@ -205,3 +222,4 @@ volumes:
   vk_state:
   habr_state:
   hirify_state:
+  hh_state:

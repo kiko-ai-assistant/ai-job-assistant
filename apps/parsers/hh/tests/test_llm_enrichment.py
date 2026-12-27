@@ -10,7 +10,7 @@ import pytest
 
 from config import AppConfig, BackendConfig, LlmConfig
 from llm_extractor import LlmExtractor
-from models import RunStats, Vacancy
+from models import Vacancy
 from pipeline import HHPipeline
 from sink import BackendApiSink
 from state import DeliveryState
@@ -34,7 +34,11 @@ def test_pipeline_uses_evidence_without_overwriting_fields(outcome):
             employment_types=["remote"],
         )
         known = replace(raw, external_id="102", grade="middle")
-        scraped = SimpleNamespace(collected=[raw, known], run=lambda: RunStats(parsed=2))
+        def stream(stats):
+            yield raw
+            yield known
+
+        scraped = SimpleNamespace(detail_started=0, iter_vacancies=stream)
         payloads = []
         requests = []
 
@@ -60,8 +64,9 @@ def test_pipeline_uses_evidence_without_overwriting_fields(outcome):
             })
 
         def backend_response(request):
-            payloads.extend(json.loads(request.content)["vacancies"])
-            return httpx.Response(200, json={"inserted": len(payloads), "ignored": 0})
+            items = json.loads(request.content)["vacancies"]
+            payloads.extend(items)
+            return httpx.Response(200, json={"inserted": len(items), "ignored": 0})
 
         with tempfile.TemporaryDirectory() as directory:
             with DeliveryState.open(f"{directory}/state.sqlite", "backend", "hh") as state:
@@ -92,6 +97,39 @@ def test_pipeline_uses_evidence_without_overwriting_fields(outcome):
             [("101", "SENIOR", ["REMOTE"]), ("102", "MIDDLE", ["REMOTE"])]
             if outcome == "found" else [("102", "MIDDLE", ["REMOTE"])]
         )
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize(
+    ("evidence", "expected"),
+    [
+        (["Самостоятельно проектировать сервисы", "опыт от 3 лет"], "middle"),
+        (["Самостоятельно проектировать сервисы", "управлять командой"], None),
+        ([], None),
+    ],
+)
+def test_inferred_grade_requires_grounded_evidence(evidence, expected):
+    async def scenario():
+        vacancy = Vacancy(
+            external_id="103", source="hh.ru", title="Разработчик", company=None,
+            salary_text=None, location=None, url="https://hh.ru/vacancy/103",
+            description="Самостоятельно проектировать сервисы, опыт от 3 лет.",
+            created_at=None, parsed_at=None, employment_types=["remote"],
+        )
+
+        def respond(request):
+            grade = {"value": "middle", "basis": "inferred", "evidence": evidence}
+            return httpx.Response(200, json={
+                "choices": [{"message": {"content": json.dumps({"grade": grade})}}],
+            })
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+            enriched = await LlmExtractor(LlmConfig(api_key="test", model="test"), client).enrich(
+                vacancy
+            )
+        assert enriched.grade == expected
+        assert enriched.employment_types == ["remote"]
 
     asyncio.run(scenario())
 

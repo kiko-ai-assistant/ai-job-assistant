@@ -139,6 +139,11 @@ def test_extracts_only_explicit_work_format(text, expected):
     assert extract_employment_types(page, {}) == expected
 
 
+def test_extracts_work_format_from_current_hh_header():
+    page = Selector('<div data-qa="work-formats-text">Формат работы: удалённо</div>')
+    assert extract_employment_types(page, {"employmentType": ["FULL_TIME"]}) == ["remote"]
+
+
 def test_does_not_infer_work_format_from_description():
     page = Selector('<div data-qa="vacancy-description">Удалённая работа невозможна</div>')
     assert extract_employment_types(page, {}) == []

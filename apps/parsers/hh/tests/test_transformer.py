@@ -2,6 +2,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
+
 from models import Vacancy
 from transformer import to_create_vacancy
 from validation import VacancyValidator

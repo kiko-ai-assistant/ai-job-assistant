@@ -5,6 +5,7 @@ from kiko_runner.adapters import PARSER_NAMES, InvalidParams, parser_arguments
 
 def test_supported_parsers_and_default_commands():
     expected = {
+        "hh": ("-m", "main", "--mode", "scheduler"),
         "vk": ("-m", "vk_parser", "scheduler"),
         "habr": ("-m", "habr_parser", "scheduler"),
         "yandex": ("-m", "yandex_parser", "scheduler"),
@@ -22,6 +23,7 @@ def test_supported_parsers_and_default_commands():
         ("vk", {"city": 1}, ("vk_parser", "dev", "--city=1")),
         ("habr", {}, ("habr_parser", "dev")),
         ("yandex", {}, ("yandex_parser", "dev")),
+        ("hh", {}, ("main", "--mode", "dev", "--run-once")),
         ("telegram", {}, ("src", "--mode", "dev", "--run-once")),
         (
             "hirify",
@@ -124,6 +126,8 @@ def test_dev_output_cannot_be_overridden():
                 "--batch-size=10",
             ),
         ),
+        ("hh", {"groups": "it", "pages": 1, "max_new": 5, "max_seconds": 90, "batch_size": 1},
+         ("--groups=it", "--pages=1", "--max-new=5", "--max-seconds=90", "--batch-size=1")),
         ("hirify", {"max_pages": 2}, ("--max-pages=2",)),
         ("web3career", {"max_pages": 2, "batch_size": 25}, ("--max-pages=2", "--batch-size=25")),
     ],
@@ -166,14 +170,14 @@ def test_rejects_invalid_scheduler_arguments(parser, params, expected):
         parser_arguments(parser, params)
 
 
-@pytest.mark.parametrize("parser", ["vk", "habr", "yandex"])
+@pytest.mark.parametrize("parser", ["vk", "habr", "yandex", "hh"])
 @pytest.mark.parametrize("key", ["max_seconds", "max_new"])
 def test_pass_limits_are_positive_integers(parser, key):
     for value in (0, -1, True, None, "1", 1.5):
         with pytest.raises(InvalidParams, match="positive integer"):
             parser_arguments(parser, {key: value})
 
-@pytest.mark.parametrize("parser", ["vk", "habr", "yandex"])
+@pytest.mark.parametrize("parser", ["vk", "habr", "yandex", "hh"])
 def test_new_limit_cli_and_removed_page_limit(parser):
     assert parser_arguments(parser, {"max_new": 3})[-1] == "--max-new=3"
     with pytest.raises(InvalidParams, match="unsupported parameter"):

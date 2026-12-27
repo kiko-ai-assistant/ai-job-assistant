@@ -32,7 +32,10 @@ class StorageConfig:
         default_factory=lambda: os.environ.get("SQLITE_DB_PATH", "").strip()
         or str(APP_DIR / "data/state.sqlite")
     )
-    unavailable_path: str = str(APP_DIR / "output/unavailable.json")
+    unavailable_path: str = field(
+        default_factory=lambda: os.getenv("HH_UNAVAILABLE_PATH", "").strip()
+        or str(APP_DIR / "output/unavailable.json")
+    )
 
 
 @dataclass(frozen=True)
@@ -111,7 +114,9 @@ class LlmConfig:
 
     @classmethod
     def from_env(cls) -> "LlmConfig | None":
-        api_key = os.getenv("LLM_API_KEY", "").strip() or os.getenv("OPENROUTER_API_KEY", "").strip()
+        api_key = (
+            os.getenv("LLM_API_KEY", "").strip() or os.getenv("OPENROUTER_API_KEY", "").strip()
+        )
         model = os.getenv("LLM_MODEL", "").strip()
         if not api_key and not model:
             return None

@@ -173,7 +173,7 @@ func TestParserLimits(t *testing.T) {
 }
 
 func TestRemovedPageLimit(t *testing.T) {
-	for _, runner := range []string{"vk", "habr", "yandex"} {
+	for _, runner := range []string{"hh", "vk", "habr", "yandex"} {
 		if err := validateParserLimits(runner, Job{ID: "demo", Params: map[string]any{"max_pages": 1}}); err == nil {
 			t.Errorf("%s must reject max_pages", runner)
 		}

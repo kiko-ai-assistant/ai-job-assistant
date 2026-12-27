@@ -11,6 +11,7 @@ containers:
   scheduler: {name: kiko-integration-scheduler-1, delayed: true}
   vk: {name: kiko-integration-runner-vk-1, runs: 1, vacancy_metrics: true}
   habr: {name: kiko-integration-runner-habr-1, runs: 1, vacancy_metrics: true}
+  hh: {name: kiko-integration-runner-hh-1, runs: 1, vacancy_metrics: true}
   yandex: {name: kiko-integration-runner-yandex-1, runs: 1, vacancy_metrics: true}
   hirify: {name: kiko-integration-runner-hirify-1, runs: 1}
   telegram: {name: kiko-integration-runner-telegram-1, runs: 1}
