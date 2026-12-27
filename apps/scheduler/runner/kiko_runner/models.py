@@ -45,6 +45,7 @@ class RunOutcome:
     status: Status
     counts: RunCounts | None = None
     reason: str | None = None
+    exit_code: int | None = None
 
 
 class RunResponse(BaseModel):

@@ -3,17 +3,27 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
+no_benchmark=false
+for arg in "$@"; do
+    case "$arg" in
+        no_benchmark|--no-benchmark|--no_benchmark)
+            no_benchmark=true
+            ;;
+        *)
+            printf 'Usage: %s [--no-benchmark]\n' "$0" >&2
+            exit 2
+            ;;
+    esac
+done
+
 integ() {
-    docker compose -p kiko-telegram-demo -f compose.integration.yaml "$@"
+    docker compose -f compose.integration.yaml "$@"
 }
 
-# Stop existing processes before accessing Telegram session.
 integ --profile runners stop scheduler runner-telegram
 
-# Build Telegram runner first.
 integ --profile runners build runner-telegram
 
-# Authorize Telegram account interactively.
 integ --profile runners run \
     --rm \
     --no-deps \
@@ -52,6 +62,39 @@ if [[ -n "${services_to_stop[0]:-}" ]]; then
     integ --profile runners stop "${services_to_stop[@]}"
 fi
 
-# Start jobs only after the selected runners pass their health checks.
-integ up -d --wait web "${selected_runners[@]}"
-integ up -d --wait --no-deps --force-recreate scheduler
+if [[ "$no_benchmark" == true ]]; then
+    integ up -d --wait web "${selected_runners[@]}"
+    integ up -d --wait --no-deps --force-recreate scheduler
+    exit 0
+fi
+
+integ --profile runners create --force-recreate db backend web scheduler "${selected_runners[@]}"
+signals=$(mktemp -d)
+uv run --project benchmark benchmark/monitor.py \
+    --config "${KIKO_BENCHMARK_CONFIG:-benchmark/benchmark.yaml}" --signal-dir "$signals" &
+observer=$!
+cleanup_benchmark() {
+    if [[ -n "$observer" ]]; then
+        kill "$observer" 2>/dev/null || true
+        wait "$observer" 2>/dev/null || true
+    fi
+    rm -rf "$signals"
+}
+trap cleanup_benchmark EXIT
+
+wait_for_benchmark() {
+    until [[ -f "$signals/$1" ]]; do
+        if ! kill -0 "$observer" 2>/dev/null; then
+            wait "$observer" || return $?
+            return 1
+        fi
+        sleep 0.1
+    done
+}
+
+wait_for_benchmark checked
+integ --profile runners start db backend web "${selected_runners[@]}"
+wait_for_benchmark idle_complete
+integ start scheduler
+wait "$observer"
+observer=""

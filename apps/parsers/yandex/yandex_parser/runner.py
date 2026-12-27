@@ -1,6 +1,8 @@
 import asyncio
 import json
+import os
 import sys
+from time import perf_counter_ns
 from collections import Counter
 from datetime import UTC, datetime, timedelta
 
@@ -44,7 +46,13 @@ async def collect(args, source, *, delivery=None, stream=None):
         async with asyncio.timeout(10):
             await flush()
         return 124
-    print(json.dumps({"listed": 0} | counts), file=sys.stderr)
+    finally:
+        count = counts["new"]
+        total = counts.pop("processing_ns", 0) / 1e9
+        print(json.dumps({"listed": 0, **counts, "event": "vacancy_metrics", "parser": "yandex",
+                          "run_id": os.getenv("KIKO_RUN_ID"), "new_count": count,
+                          "total_seconds": total, "average_seconds": total / count if count else None}),
+              file=sys.stderr, flush=True)
     return 0
 
 
@@ -68,6 +76,7 @@ async def vacancies(args, source, delivery, counts):
         if delivery and delivery.contains(identifier):
             counts["already_delivered"] += 1
             continue
+        started = perf_counter_ns()
         if row.get("redirect_url"):
             counts["external"] += 1
             continue
@@ -88,4 +97,5 @@ async def vacancies(args, source, delivery, counts):
         if delivery is not None and datetime.fromisoformat(item["published_at"]) < now - timedelta(days=7):
             counts["stale"] += 1
             continue
+        counts["processing_ns"] += perf_counter_ns() - started
         yield item

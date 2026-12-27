@@ -1,4 +1,5 @@
 import logging
+from time import perf_counter_ns
 from collections import Counter
 from datetime import UTC, datetime, timedelta, timezone
 from html.parser import HTMLParser
@@ -74,6 +75,7 @@ class HabrParser:
         self.skipped = Counter()
         self.cities = {}
         self.stats = ParserStats()
+        self.new_processing_ns = 0
         self.pending = []
 
     async def location(self, job, row):
@@ -108,6 +110,7 @@ class HabrParser:
         if max_new is not None and (type(max_new) is not int or max_new < 1):
             raise ValueError("max_new must be a positive integer")
         self.stats = ParserStats()
+        self.new_processing_ns = 0
         self.pending = []
         stats = self.stats
         async for item in self.parse(query=query):
@@ -117,6 +120,7 @@ class HabrParser:
                 stats.invalid += 1
                 logger.warning("Dropping invalid vacancy %s: %s", item.external_id, errors)
                 continue
+            self.new_processing_ns += perf_counter_ns() - self.item_started_ns
             stats.valid += 1
             self.pending.append(item)
             if len(self.pending) == self.batch_size:
@@ -148,6 +152,7 @@ class HabrParser:
             if self.state is not None and self.state.contains(vacancy_id):
                 self.skipped["already_delivered"] += 1
                 continue
+            self.item_started_ns = perf_counter_ns()
             grade = (row.get("qualification") or "").upper()
             if grade not in GRADE_NAMES:
                 self.skipped["missing_grade"] += 1

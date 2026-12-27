@@ -1,0 +1,5 @@
+[project]
+name = "kiko-benchmark"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["docker>=7,<8", "PyYAML>=6,<7", "matplotlib>=3.8,<4"]

@@ -1,4 +1,5 @@
 import logging
+from time import perf_counter_ns
 from datetime import UTC, datetime
 
 from .detail import vacancy
@@ -19,12 +20,14 @@ class VKParser:
         self.stale = 0
         self.already_delivered = 0
         self.stats = ParserStats()
+        self.new_processing_ns = 0
         self.pending = []
 
     async def run(self, *, filters=None, max_new=None) -> ParserStats:
         if max_new is not None and (type(max_new) is not int or max_new < 1):
             raise ValueError("max_new must be a positive integer")
         self.stats = ParserStats()
+        self.new_processing_ns = 0
         self.pending = []
         stats = self.stats
         async for item in self.parse(filters=filters, match_names_locally=max_new is not None):
@@ -34,6 +37,7 @@ class VKParser:
                 stats.invalid += 1
                 logger.warning("Dropping invalid vacancy %s: %s", item.external_id, errors)
                 continue
+            self.new_processing_ns += perf_counter_ns() - self.item_started_ns
             stats.valid += 1
             self.pending.append(item)
             if len(self.pending) == self.batch_size:
@@ -70,6 +74,7 @@ class VKParser:
             if self.state is not None and self.state.contains(row["id"]):
                 self.already_delivered += 1
                 continue
+            self.item_started_ns = perf_counter_ns()
             response = await self.source.get(f"/vacancy/{row['id']}/")
             now = self.clock()
             item = vacancy(row, response.text, now)

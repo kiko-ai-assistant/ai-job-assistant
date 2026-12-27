@@ -75,12 +75,18 @@ async def collect(args, site, sink, state=None):
             await parser.flush()
         return 124
     finally:
+        count = parser.stats.valid
+        total = parser.new_processing_ns / 1e9
+        summary = dict(asdict(parser.stats), skipped=dict(parser.skipped))
+        print(json.dumps({**summary, "event": "vacancy_metrics", "parser": "habr",
+                          "run_id": os.getenv("KIKO_RUN_ID"), "new_count": count,
+                          "total_seconds": total, "average_seconds": total / count if count else None}),
+              file=sys.stderr, flush=True)
         if result_file:
             Path(result_file).write_text(
                 json.dumps({"inserted": parser.stats.inserted, "ignored": parser.stats.ignored}),
                 encoding="utf-8",
             )
-    print(json.dumps({**asdict(stats), "skipped": dict(parser.skipped)}), file=sys.stderr)
     if (not stats.valid and not parser.skipped["already_delivered"]
             and (stats.invalid or parser.skipped["missing_grade"] or parser.skipped["missing_work_format"])):
         return 3
