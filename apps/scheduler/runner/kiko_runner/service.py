@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import time
 from collections.abc import Awaitable
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
@@ -10,6 +11,7 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException, Response
 
 from .adapters import PARSER_NAMES, InvalidParams, parser_arguments
+from .process import current_run_id
 from .models import RunMode, RunOutcome, RunRequest, RunResponse, Status
 
 HISTORY_LIMIT = 256
@@ -67,6 +69,11 @@ class _Runs:
     async def _run(self, record: _Run, args: tuple[str, ...], mode: RunMode) -> None:
         run_id = record.response.run_id
         record.response = RunResponse(run_id=run_id, status=Status.RUNNING)
+        current_run_id.set(str(run_id))
+        started = time.perf_counter()
+        fields = {"parser": self.parser, "run_id": str(run_id)}
+        print(json.dumps(dict(fields, event="run_started", timestamp=time.time())), flush=True)
+        outcome = RunOutcome(Status.INTERRUPTED)
         try:
             if mode == "dev":
                 outcome = await self.execute(args, mode=mode)
@@ -94,6 +101,9 @@ class _Runs:
                     Status.FAILED, reason="parser did not report run counts"
                 )
         finally:
+            print(json.dumps(dict(fields, event="run_finished", timestamp=time.time(),
+                                  status=outcome.status, exit_code=outcome.exit_code,
+                                  duration_seconds=time.perf_counter() - started)), flush=True)
             self.active = None
 
         record.response = RunResponse(

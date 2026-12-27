@@ -1,0 +1,17 @@
+# Container names for build_demo.sh (-p kiko-integration).
+output: reports
+sample_seconds: 1
+idle_seconds: 15
+startup_timeout_seconds: 180
+active_timeout_seconds: 2100
+containers:
+  db: {name: kiko-integration-db-1}
+  backend: {name: kiko-integration-backend-1}
+  frontend: {name: kiko-integration-web-1}
+  scheduler: {name: kiko-integration-scheduler-1, delayed: true}
+  vk: {name: kiko-integration-runner-vk-1, runs: 1, vacancy_metrics: true}
+  habr: {name: kiko-integration-runner-habr-1, runs: 1, vacancy_metrics: true}
+  yandex: {name: kiko-integration-runner-yandex-1, runs: 1, vacancy_metrics: true}
+  hirify: {name: kiko-integration-runner-hirify-1, runs: 1}
+  telegram: {name: kiko-integration-runner-telegram-1, runs: 1}
+  web3career: {name: kiko-integration-runner-web3career-1, runs: 1}

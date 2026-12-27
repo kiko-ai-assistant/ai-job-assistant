@@ -75,13 +75,18 @@ async def collect(args, source, sink, state=None):
             await parser.flush()
         return 124
     finally:
+        count = parser.stats.valid
+        total = parser.new_processing_ns / 1e9
+        summary = dict(asdict(parser.stats), stale=parser.stale, already_delivered=parser.already_delivered, dry_run=args.mode == "dev")
+        print(json.dumps({**summary, "event": "vacancy_metrics", "parser": "vk",
+                          "run_id": os.getenv("KIKO_RUN_ID"), "new_count": count,
+                          "total_seconds": total, "average_seconds": total / count if count else None}),
+              file=sys.stderr, flush=True)
         if result_file:
             Path(result_file).write_text(
                 json.dumps({"inserted": parser.stats.inserted, "ignored": parser.stats.ignored}),
                 encoding="utf-8",
             )
-    summary = dict(asdict(stats), stale=parser.stale, already_delivered=parser.already_delivered, dry_run=args.mode == "dev")
-    print(json.dumps(summary), file=sys.stderr)
     return 3 if stats.invalid and not (stats.valid or parser.already_delivered) else 0
 
 

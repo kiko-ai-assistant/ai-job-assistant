@@ -75,6 +75,9 @@ class ModeTests(unittest.TestCase):
         code, out, err = self.invoke("scheduler", credentials=True)
         self.assertEqual((code, out), (0, ""), err)
         summary = json.loads(err.splitlines()[-1])
+        self.assertEqual(summary["new_count"], 1)
+        self.assertGreater(summary["total_seconds"], 0)
+        self.assertEqual(summary["average_seconds"], summary["total_seconds"])
         self.assertEqual((summary["invalid"], summary["valid"], summary["inserted"]), (1, 1, 1))
         self.assertEqual([r["external_id"] for r in json.loads(self.posts[0].content)["vacancies"]], ["809"])
 

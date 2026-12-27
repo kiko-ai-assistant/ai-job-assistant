@@ -1,10 +1,14 @@
 import asyncio
 import os
 from contextlib import suppress
+from contextvars import ContextVar
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from .models import ParserReport, RunCounts, RunMode, RunOutcome, Status
+
+current_run_id = ContextVar("current_run_id", default="")
 
 RESULT_PATH_ENV = "KIKO_RUN_RESULT_FILE"
 DEV_REPORT_NAME = "dev_report.jsonl"
@@ -33,6 +37,7 @@ class ProcessExecutor:
 
         with staging as directory:
             env = os.environ.copy()
+            env["KIKO_RUN_ID"] = current_run_id.get()
             if destination is not None:
                 result_path = Path(directory) / DEV_REPORT_NAME
                 args = (*args, "--output", str(result_path))
@@ -63,14 +68,17 @@ class ProcessExecutor:
                     Status.INTERRUPTED,
                     counts=_recover_counts(result_path) if destination is None else None,
                     reason="parser process exceeded its time limit",
+                    exit_code=process.returncode,
                 )
             except asyncio.CancelledError:
                 await _stop(process)
                 raise
 
             if destination is not None:
-                return _dev_outcome(result_path, destination, return_code)
-            return _outcome(result_path, return_code)
+                outcome = _dev_outcome(result_path, destination, return_code)
+            else:
+                outcome = _outcome(result_path, return_code)
+            return replace(outcome, exit_code=return_code)
 
 
 async def _stop(process: asyncio.subprocess.Process) -> None:
