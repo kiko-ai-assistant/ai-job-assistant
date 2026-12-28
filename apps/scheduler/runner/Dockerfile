@@ -12,11 +12,12 @@ ARG PARSER
 WORKDIR /opt/parser
 COPY apps/parsers/${PARSER}/ ./
 RUN case "$PARSER" in \
+        hh) module=main ;; \
         vk|habr|yandex) module="${PARSER}_parser" ;; \
         telegram|hirify|web3career) module=src ;; \
-        *) echo "PARSER must be one of vk, habr, yandex, telegram, hirify, or web3career" >&2; exit 1 ;; \
+        *) echo "PARSER must be one of hh, vk, habr, yandex, telegram, hirify, or web3career" >&2; exit 1 ;; \
     esac \
-    && if [ -f uv.lock ]; then set -- --locked; else set --; fi \
+    && if [ "$PARSER" = hh ] || [ -f uv.lock ]; then set -- --locked; else set --; fi \
     && UV_PROJECT_ENVIRONMENT=/opt/parser-venv uv sync "$@" --no-dev --no-install-project --python /usr/local/bin/python \
     && /opt/parser-venv/bin/python -m "$module" --help > /dev/null
 

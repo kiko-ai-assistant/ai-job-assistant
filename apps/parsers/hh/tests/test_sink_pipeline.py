@@ -1,15 +1,15 @@
-from datetime import UTC, datetime, timedelta
 import json
 import tempfile
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import httpx
 
-from models import CreateVacancyRequest, LocationDTO, SalaryDTO, RunStats, Vacancy
+from config import AppConfig, BackendConfig
+from models import CreateVacancyRequest, LocationDTO, SalaryDTO, Vacancy
 from pipeline import HHPipeline
 from sink import BackendApiSink
 from state import DeliveryState
-from config import AppConfig, BackendConfig
 
 
 class FakeClient:
@@ -77,7 +77,7 @@ def test_pipeline_marks_ids_only_after_backend_ack():
         location_country="RU",
         location_city="Moscow",
     )
-    scraper = SimpleNamespace(collected=[raw], run=lambda: RunStats(parsed=1))
+    scraper = SimpleNamespace(detail_started=0, iter_vacancies=lambda stats: (v for v in [raw]))
     sink = SimpleNamespace(
         send_batch=lambda batch: _ack(batch),
     )

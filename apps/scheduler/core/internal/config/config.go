@@ -131,7 +131,7 @@ func ValidateConfig(c *Config) error {
 }
 
 func validateParserLimits(runnerID string, job Job) error {
-	if runnerID != "vk" && runnerID != "habr" && runnerID != "yandex" {
+	if runnerID != "vk" && runnerID != "habr" && runnerID != "yandex" && runnerID != "hh" {
 		return nil
 	}
 	if _, exists := job.Params["max_pages"]; exists {

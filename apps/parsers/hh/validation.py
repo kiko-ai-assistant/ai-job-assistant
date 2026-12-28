@@ -13,6 +13,13 @@ class ValidationResult:
 
 
 class VacancyValidator:
+    DESCRIPTION_LIMITS = (300, 2500)
+
+    @classmethod
+    def accepts_description(cls, description: str | None) -> bool:
+        minimum, maximum = cls.DESCRIPTION_LIMITS
+        return isinstance(description, str) and minimum <= len(description.strip()) <= maximum
+
     def __init__(self, allowed_sources: set[str] | None = None) -> None:
         self.allowed_sources = {item.lower() for item in (allowed_sources or {"hh"})}
 
@@ -28,7 +35,7 @@ class VacancyValidator:
             reasons.append(f"source '{source}' is invalid")
         self._bounded_text(vacancy, "title", reasons, 3, 100, required=True)
         self._bounded_text(vacancy, "company", reasons, 2, 100)
-        self._bounded_text(vacancy, "description", reasons, 300, 2500, required=True)
+        self._bounded_text(vacancy, "description", reasons, *self.DESCRIPTION_LIMITS, required=True)
         self._bounded_text(vacancy, "url", reasons, 10, 1024, required=True)
 
         grade = self._text(vacancy, "grade", reasons, required=True)
@@ -86,9 +93,9 @@ class VacancyValidator:
         lower = getattr(salary, "from_", None)
         upper = getattr(salary, "to", None)
         currency = getattr(salary, "currency", None)
-        for field, value in (("salary_from", lower), ("salary_to", upper)):
+        for name, value in (("salary_from", lower), ("salary_to", upper)):
             if value is not None and (type(value) is not int or not 0 <= value <= 100_000_000):
-                reasons.append(f"{field} is out of bounds [0, 100000000]")
+                reasons.append(f"{name} is out of bounds [0, 100000000]")
         if lower is not None and upper is not None and lower > upper:
             reasons.append("salary_from cannot be greater than salary_to")
         has_bounds = lower is not None or upper is not None
@@ -100,16 +107,16 @@ class VacancyValidator:
 
     @staticmethod
     def _validate_location(location: Any, reasons: list[str]) -> None:
-        for field, minimum, maximum in (
+        for name, minimum, maximum in (
             ("text", 2, 80),
             ("country", 2, 40),
             ("city", 2, 50),
         ):
-            value = getattr(location, field, None)
+            value = getattr(location, name, None)
             if value is not None and (
                 not isinstance(value, str) or not minimum <= len(value.strip()) <= maximum
             ):
-                reasons.append(f"location {field} length is out of bounds [{minimum}, {maximum}]")
+                reasons.append(f"location {name} length is out of bounds [{minimum}, {maximum}]")
 
     @staticmethod
     def _validate_dates(vacancy: Any, now: datetime, reasons: list[str]) -> None:

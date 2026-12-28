@@ -1,8 +1,9 @@
+import csv
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import monitor
 from report import write_report
@@ -83,6 +84,49 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(samples[-1][2], "post")
         self.assertNotIn("scheduler", samples[0][3])
         self.assertIn("scheduler", samples[-1][3])
+
+    def observe_hh(self, status="partial", exit_code=124, metrics=True):
+        cfg = dict(sample_seconds=.001, startup_timeout_seconds=1, active_timeout_seconds=1,
+                   idle_seconds=.001, containers={"hh": {"runs": 1, "vacancy_metrics": True}})
+        container = Mock()
+        container.attrs = {"State": {"Running": True}}
+        container.stats.return_value = {"memory_stats": {"usage": 100}}
+        start = 100.0
+        job = dict(parser="hh", run_id="limited")
+        entries = [
+            dict(job, event="run_started", timestamp=start),
+            dict(job, event="run_finished", timestamp=start + 90, duration_seconds=90,
+                 status=status, exit_code=exit_code),
+        ]
+        if metrics:
+            entries.insert(1, dict(job, event="vacancy_metrics", new_count=2,
+                                   total_seconds=4, average_seconds=2))
+        container.logs.side_effect = [
+            json.dumps(entries[0]).encode(),
+            b"\n".join(json.dumps(e).encode() for e in entries),
+        ]
+        samples, records = [], {}
+        with patch.object(monitor.time, "time", return_value=start):
+            monitor.observe(cfg, {"hh": container}, samples, records, None)
+        return cfg["containers"], samples, records
+
+    def test_partial_run_keeps_metrics_and_status_in_both_reports(self):
+        targets, samples, records = self.observe_hh()
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            self.assertIsNone(write_report(path, targets, samples, records, None))
+            summary = json.loads((path / "summary.json").read_text())
+            self.assertEqual(summary["runs"][0]["status"], "partial")
+            self.assertEqual(summary["runs"][0]["new_count"], 2)
+            with (path / "parser_performance.csv").open(newline="") as stream:
+                row = next(csv.DictReader(stream))
+            self.assertEqual((row["status"], row["exit_code"]), ("partial", "124"))
+
+    def test_partial_still_requires_metrics_and_failure_is_fatal(self):
+        with self.assertRaisesRegex(ValueError, "missing vacancy metrics"):
+            self.observe_hh(metrics=False)
+        with self.assertRaisesRegex(ValueError, "hh/limited: failed"):
+            self.observe_hh(status="failed", exit_code=1)
 
     def test_timeout_preserves_samples(self):
         cfg = dict(sample_seconds=.001, startup_timeout_seconds=1, active_timeout_seconds=.005,

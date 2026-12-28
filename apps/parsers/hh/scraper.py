@@ -1,4 +1,6 @@
 import logging
+import time
+from collections.abc import Iterator
 
 from alerts import Alerter
 from config import AppConfig
@@ -37,7 +39,7 @@ class HHScraper:
         self._detail_attempts = 0
         self._detail_failures = 0
         self._consecutive_detail_errors = 0
-        self.collected: list[Vacancy] = []
+        self.detail_started = 0.0
 
     def _check_mass_failures(self, stats: RunStats) -> None:
         policy = self.config.failures
@@ -64,10 +66,8 @@ class HHScraper:
     def _register_detail_success(self) -> None:
         self._consecutive_detail_errors = 0
 
-    def run(self) -> RunStats:
-        stats = RunStats()
+    def iter_vacancies(self, stats: RunStats) -> Iterator[Vacancy]:
         seen: set[tuple[str, str]] = set()
-        self.collected.clear()
         self._detail_attempts = 0
         self._detail_failures = 0
         self._consecutive_detail_errors = 0
@@ -137,6 +137,7 @@ class HHScraper:
                         self._detail_attempts += 1
 
                         try:
+                            self.detail_started = time.perf_counter()
                             detail_page = self.requests.get(vacancy.url)
 
                             if detail_page.status in {404, 410}:
@@ -161,16 +162,11 @@ class HHScraper:
                                 continue
 
                             vacancy = enrich_vacancy(vacancy, detail_page)
-                            self.collected.append(vacancy)
                             stats.parsed += 1
 
                             self._register_detail_success()
 
-                            self.logger.info(
-                                "Stored vacancy %s | %s",
-                                vacancy.external_id,
-                                vacancy.title,
-                            )
+                            yield vacancy
 
                         except ParsingError:
                             self.logger.exception(
@@ -219,5 +215,3 @@ class HHScraper:
 
         finally:
             self.unavailable.flush()
-
-        return stats

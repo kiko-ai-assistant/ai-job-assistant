@@ -1,0 +1,11 @@
+runners:
+  hh: http://runner-hh:8000
+
+interval_minutes:
+  hh: 1
+
+jobs:
+  hh:
+    - id: demo-hh
+      mode: scheduler
+      params: {groups: it, pages: 1, max_new: 5, max_seconds: 90, batch_size: 1}
