@@ -4,8 +4,8 @@ version = "0.1.0"
 description = "HH vacancy collection and backend delivery for Kiko"
 requires-python = ">=3.12"
 dependencies = [
-    "scrapling[fetchers]",
-    "httpx",
+    "scrapling[fetchers]==0.5.4",
+    "httpx==0.29.0",
 ]
 
 [tool.pytest.ini_options]

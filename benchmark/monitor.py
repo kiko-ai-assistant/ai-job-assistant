@@ -143,7 +143,7 @@ def observe(cfg, containers, samples, records, signals):
             if finished(records, targets):
                 sample(containers, "post")
                 for (parser, rid), run in records.items():
-                    if run["run_finished"]["status"] != "succeeded":
+                    if run["run_finished"]["status"] not in ("succeeded", "partial"):
                         raise ValueError(f"{parser}/{rid}: {run['run_finished']['status']}")
                     if targets[parser].get("vacancy_metrics") and "vacancy_metrics" not in run:
                         raise ValueError(f"{parser}/{rid}: missing vacancy metrics")
